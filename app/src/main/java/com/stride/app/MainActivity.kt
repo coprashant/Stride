@@ -1,0 +1,77 @@
+package com.stride.app
+
+import android.graphics.Color as AndroidColor
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stride.app.domain.model.ThemeMode
+import com.stride.app.ui.AppViewModel
+import com.stride.app.ui.StrideApp
+import com.stride.app.ui.theme.StrideTheme
+import dagger.hilt.android.AndroidEntryPoint
+
+// AppCompatActivity is used so the in app language switch works on all Android versions
+@AndroidEntryPoint
+class MainActivity : AppCompatActivity() {
+
+    private val appViewModel: AppViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            val loaded by appViewModel.settings.collectAsStateWithLifecycle()
+            val settings = loaded
+            if (settings == null) {
+                Box(modifier = Modifier.fillMaxSize())
+            } else {
+                val systemDark = isSystemInDarkTheme()
+                val dark = when (settings.themeMode) {
+                    ThemeMode.SYSTEM -> systemDark
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
+
+                // Status bar and navigation bar icons follow the chosen theme and not only the system one
+                DisposableEffect(dark) {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.auto(
+                            AndroidColor.TRANSPARENT,
+                            AndroidColor.TRANSPARENT
+                        ) { dark },
+                        navigationBarStyle = SystemBarStyle.auto(
+                            AndroidColor.argb(0xE6, 0xFF, 0xFF, 0xFF),
+                            AndroidColor.argb(0x80, 0x1B, 0x1B, 0x1B)
+                        ) { dark }
+                    )
+                    onDispose { }
+                }
+
+                StrideTheme(settings = settings, darkTheme = dark) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        StrideApp(
+                            settings = settings,
+                            darkTheme = dark,
+                            bsAvailable = appViewModel.bsAvailable
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

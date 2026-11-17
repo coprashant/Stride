@@ -1,0 +1,168 @@
+package com.stride.app.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.stride.app.R
+import com.stride.app.domain.model.AppSettings
+import com.stride.app.domain.model.CalendarMode
+import com.stride.app.ui.activities.ActivitiesScreen
+import com.stride.app.ui.common.NoInsets
+import com.stride.app.ui.dashboard.DashboardScreen
+import com.stride.app.ui.detail.ActivityDetailScreen
+import com.stride.app.ui.format.LocalAppSettings
+import com.stride.app.ui.format.LocalCalendarMode
+import com.stride.app.ui.format.LocalIsDark
+import com.stride.app.ui.format.LocalUnitSystem
+import com.stride.app.ui.progress.ProgressScreen
+import com.stride.app.ui.record.RecordScreen
+import com.stride.app.ui.settings.SettingsScreen
+
+private const val ROUTE_TODAY = "today"
+private const val ROUTE_RECORD = "record"
+private const val ROUTE_ACTIVITIES = "activities"
+private const val ROUTE_PROGRESS = "progress"
+private const val ROUTE_DETAIL = "activity/{id}"
+private const val ROUTE_SETTINGS = "settings"
+
+private fun detailRoute(id: Long) = "activity/$id"
+
+private data class BottomItem(
+    val route: String,
+    @StringRes val label: Int,
+    val icon: ImageVector
+)
+
+private val bottomItems = listOf(
+    BottomItem(ROUTE_TODAY, R.string.nav_today, Icons.Filled.Home),
+    BottomItem(ROUTE_RECORD, R.string.nav_record, Icons.Filled.FiberManualRecord),
+    BottomItem(ROUTE_ACTIVITIES, R.string.nav_activities, Icons.AutoMirrored.Filled.List),
+    BottomItem(ROUTE_PROGRESS, R.string.nav_progress, Icons.Filled.BarChart)
+)
+
+private const val PAGE_MILLIS = 300
+private const val FADE_MILLIS = 220
+
+@Composable
+fun StrideApp(
+    settings: AppSettings,
+    darkTheme: Boolean,
+    bsAvailable: Boolean
+) {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = bottomItems.any { it.route == currentRoute }
+
+    // The primary calendar falls back to AD when BS dates are not available
+    val calendarMode = if (settings.calendarMode == CalendarMode.BS && bsAvailable) CalendarMode.BS else CalendarMode.AD
+
+    CompositionLocalProvider(
+        LocalAppSettings provides settings,
+        LocalUnitSystem provides settings.units,
+        LocalCalendarMode provides calendarMode,
+        LocalIsDark provides darkTheme
+    ) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            contentWindowInsets = NoInsets,
+            bottomBar = {
+                if (showBottomBar) {
+                    NavigationBar(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        tonalElevation = androidx.compose.ui.unit.Dp.Hairline
+                    ) {
+                        bottomItems.forEach { item ->
+                            NavigationBarItem(
+                                selected = currentRoute == item.route,
+                                onClick = {
+                                    navController.navigate(item.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
+                                    }
+                                },
+                                icon = { Icon(imageVector = item.icon, contentDescription = null) },
+                                label = { Text(text = stringResource(item.label)) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary
+                                )
+                            )
+                        }
+                    }
+                }
+            }
+        ) { padding ->
+            NavHost(
+                navController = navController,
+                startDestination = ROUTE_TODAY,
+                modifier = Modifier.padding(padding),
+                // Tabs cross fade with a small upward drift
+                enterTransition = { fadeIn(tween(FADE_MILLIS)) + slideInVertically(tween(FADE_MILLIS)) { it / 24 } },
+                exitTransition = { fadeOut(tween(120)) },
+                popEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
+                popExitTransition = { fadeOut(tween(120)) }
+            ) {
+                composable(ROUTE_TODAY) {
+                    DashboardScreen(onOpenSettings = { navController.navigate(ROUTE_SETTINGS) })
+                }
+                composable(ROUTE_RECORD) {
+                    RecordScreen(onActivitySaved = { id -> navController.navigate(detailRoute(id)) })
+                }
+                composable(ROUTE_ACTIVITIES) {
+                    ActivitiesScreen(onOpenActivity = { id -> navController.navigate(detailRoute(id)) })
+                }
+                composable(ROUTE_PROGRESS) { ProgressScreen() }
+                composable(
+                    route = ROUTE_DETAIL,
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
+                    popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
+                ) {
+                    ActivityDetailScreen(onBack = { navController.popBackStack() })
+                }
+                composable(
+                    route = ROUTE_SETTINGS,
+                    enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
+                    popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
+                ) {
+                    SettingsScreen(onBack = { navController.popBackStack() })
+                }
+            }
+        }
+    }
+}

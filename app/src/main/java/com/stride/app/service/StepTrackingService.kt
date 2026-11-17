@@ -1,0 +1,119 @@
+package com.stride.app.service
+
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.util.Log
+import androidx.lifecycle.LifecycleService
+import androidx.lifecycle.lifecycleScope
+import com.stride.app.core.Constants
+import com.stride.app.data.sensor.StepSensorDataSource
+import com.stride.app.domain.model.DailySteps
+import com.stride.app.domain.usecase.ObserveTodayStepsUseCase
+import com.stride.app.domain.usecase.RecordSensorReadingUseCase
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.launch
+
+@AndroidEntryPoint
+class StepTrackingService : LifecycleService() {
+
+    @Inject lateinit var sensorDataSource: StepSensorDataSource
+    @Inject lateinit var recordSensorReading: RecordSensorReadingUseCase
+    @Inject lateinit var observeTodaySteps: ObserveTodayStepsUseCase
+    @Inject lateinit var notificationFactory: NotificationFactory
+    @Inject lateinit var goalNotifier: GoalNotifier
+    @Inject lateinit var widgetUpdater: com.stride.app.widget.WidgetUpdater
+
+    private var trackingJob: Job? = null
+    private var latestToday: DailySteps? = null
+
+    private val notificationManager: NotificationManager by lazy {
+        getSystemService(NotificationManager::class.java)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        notificationFactory.createChannels()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
+
+        // Must go to foreground quickly after startForegroundService
+        val started = startForegroundSafely(
+            Constants.STEP_NOTIFICATION_ID,
+            currentNotification(),
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
+        )
+        if (!started || !sensorDataSource.isAvailable) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        startTracking()
+        return START_STICKY
+    }
+
+    private fun currentNotification() = latestToday
+        ?.let { notificationFactory.buildStepNotification(it.steps, it.goal) }
+        ?: notificationFactory.buildStartingNotification()
+
+    private fun startTracking() {
+        if (trackingJob?.isActive == true) return
+
+        trackingJob = lifecycleScope.launch {
+            launch {
+                sensorDataSource.readings()
+                    .catch { Log.e(TAG, "Step sensor stream failed", it) }
+                    .collect { raw -> saveReading(raw) }
+            }
+            launch {
+                observeTodaySteps()
+                    .catch { Log.e(TAG, "Today stream failed", it) }
+                    .collect { today ->
+                        latestToday = today
+                        notificationManager.notify(
+                            Constants.STEP_NOTIFICATION_ID,
+                            notificationFactory.buildStepNotification(today.steps, today.goal)
+                        )
+                        notifyGoalSafely(today)
+                        widgetUpdater.refresh()
+                    }
+            }
+        }
+    }
+
+    private suspend fun saveReading(raw: Long) {
+        try {
+            recordSensorReading(raw)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.e(TAG, "Could not save sensor reading", error)
+        }
+    }
+
+    private suspend fun notifyGoalSafely(today: DailySteps) {
+        try {
+            goalNotifier.onProgress(today)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.e(TAG, "Goal notification failed", error)
+        }
+    }
+
+    override fun onDestroy() {
+        trackingJob?.cancel()
+        trackingJob = null
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val TAG = "StepTrackingService"
+    }
+}

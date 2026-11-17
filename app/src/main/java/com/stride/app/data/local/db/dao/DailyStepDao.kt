@@ -1,0 +1,26 @@
+package com.stride.app.data.local.db.dao
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import com.stride.app.data.local.db.entity.DailyStepEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface DailyStepDao {
+
+    @Upsert
+    suspend fun upsert(entity: DailyStepEntity)
+
+    @Query("SELECT * FROM daily_steps WHERE adDate = :adDate")
+    suspend fun getDay(adDate: String): DailyStepEntity?
+
+    @Query("SELECT * FROM daily_steps WHERE adDate = :adDate")
+    fun observeDay(adDate: String): Flow<DailyStepEntity?>
+
+    @Query("SELECT * FROM daily_steps ORDER BY adDate ASC")
+    fun observeAll(): Flow<List<DailyStepEntity>>
+
+    @Query("SELECT * FROM daily_steps WHERE adDate >= :from AND adDate <= :to ORDER BY adDate ASC")
+    fun observeRange(from: String, to: String): Flow<List<DailyStepEntity>>
+}
