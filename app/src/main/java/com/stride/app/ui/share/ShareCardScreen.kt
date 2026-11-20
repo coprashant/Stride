@@ -1,0 +1,417 @@
+package com.stride.app.ui.share
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.stride.app.R
+import com.stride.app.domain.model.AccentColor
+import com.stride.app.ui.common.NoInsets
+import com.stride.app.ui.common.StrideTopBar
+import com.stride.app.ui.detail.ShareUtils
+import com.stride.app.ui.settings.ChoiceChips
+import com.stride.app.ui.settings.ChoiceOption
+import com.stride.app.ui.settings.SettingLabel
+import com.stride.app.ui.settings.SettingsSection
+import com.stride.app.ui.settings.SwatchChoice
+import com.stride.app.ui.settings.SwitchRow
+import com.stride.app.ui.theme.Palette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+private const val PREVIEW_SIDE = 960
+
+@Composable
+fun ShareCardScreen(
+    onBack: () -> Unit,
+    viewModel: ShareCardViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val options by viewModel.options.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val activity = state.activity
+    val data = remember(activity, state.points, state.units, state.calendarMode) {
+        activity?.let { CardData.build(context, it, state.points, state.units, state.calendarMode) }
+    }
+
+    // The preview keeps the old picture on screen while the new one is drawn
+    val preview by produceState<ImageBitmap?>(initialValue = null, data, options) {
+        val current = data
+        if (current != null) {
+            value = withContext(Dispatchers.Default) {
+                ShareCardRenderer.render(context, current, options, PREVIEW_SIDE, checker = true).asImageBitmap()
+            }
+        }
+    }
+
+    val savedText = stringResource(R.string.share_saved)
+    val viewText = stringResource(R.string.share_view)
+    val failedText = stringResource(R.string.share_failed)
+    val deniedText = stringResource(R.string.share_permission_denied)
+    val chooserTitle = stringResource(R.string.action_share)
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is ShareCardEvent.Saved -> {
+                    val result = snackbar.showSnackbar(message = savedText, actionLabel = viewText)
+                    if (result == SnackbarResult.ActionPerformed) ShareUtils.viewImage(context, event.uri)
+                }
+                is ShareCardEvent.Share -> ShareUtils.shareImage(context, event.uri, chooserTitle)
+                ShareCardEvent.Failed -> snackbar.showSnackbar(failedText)
+            }
+        }
+    }
+
+    // Android 9 and older needs a permission to write into the pictures folder
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val current = data
+        if (granted && current != null) {
+            viewModel.save(current, options)
+        } else if (!granted) {
+            scope.launch { snackbar.showSnackbar(deniedText) }
+        }
+    }
+
+    fun onSave() {
+        val current = data ?: return
+        val needsPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+            PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else {
+            viewModel.save(current, options)
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = NoInsets,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            StrideTopBar(
+                title = stringResource(R.string.share_title),
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back)
+                        )
+                    }
+                }
+            )
+        },
+        bottomBar = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = { onSave() },
+                    enabled = data != null && !busy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                    Text(text = stringResource(R.string.share_save), modifier = Modifier.padding(start = 8.dp))
+                }
+                FilledTonalButton(
+                    onClick = { data?.let { viewModel.share(it, options) } },
+                    enabled = data != null && !busy,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(text = stringResource(R.string.action_share), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            PreviewBox(image = preview, ratio = options.format.width.toFloat() / options.format.height)
+
+            SettingsSection(title = stringResource(R.string.share_section_size), icon = Icons.Filled.Straighten) {
+                ChoiceChips(
+                    options = CardFormat.entries.map { ChoiceOption(it, stringResource(formatLabel(it))) },
+                    selected = options.format,
+                    onSelect = { choice -> viewModel.update { it.copy(format = choice) } }
+                )
+                Text(
+                    text = stringResource(formatHint(options.format)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            SettingsSection(title = stringResource(R.string.share_section_style), icon = Icons.Filled.Palette) {
+                SettingLabel(title = stringResource(R.string.share_theme))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CardTheme.entries.forEach { theme ->
+                        ThemeSwatch(
+                            theme = theme,
+                            selected = options.theme == theme,
+                            label = stringResource(themeLabel(theme)),
+                            onClick = { viewModel.update { it.copy(theme = theme) } }
+                        )
+                    }
+                }
+
+                SettingLabel(title = stringResource(R.string.share_line_color))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    FilterChip(
+                        selected = options.lineAccent == null,
+                        onClick = { viewModel.update { it.copy(lineAccent = null) } },
+                        label = { Text(text = stringResource(R.string.share_auto)) }
+                    )
+                    AccentColor.entries.forEach { accent ->
+                        SwatchChoice(
+                            color = Palette.swatch(accent),
+                            selected = options.lineAccent == accent,
+                            label = stringResource(accentLabel(accent)),
+                            enabled = true,
+                            onClick = { viewModel.update { it.copy(lineAccent = accent) } }
+                        )
+                    }
+                }
+
+                SettingLabel(title = stringResource(R.string.share_line_width))
+                ChoiceChips(
+                    options = LineWidth.entries.map { ChoiceOption(it, stringResource(widthLabel(it))) },
+                    selected = options.lineWidth,
+                    onSelect = { choice -> viewModel.update { it.copy(lineWidth = choice) } }
+                )
+            }
+
+            SettingsSection(title = stringResource(R.string.share_section_details), icon = Icons.Filled.Tune) {
+                SwitchRow(
+                    title = stringResource(R.string.share_show_title),
+                    checked = options.showTitle,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showTitle = value) } }
+                )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_date),
+                    checked = options.showDate,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showDate = value) } }
+                )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_extras),
+                    subtitle = stringResource(R.string.share_show_extras_hint),
+                    checked = options.showExtras,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showExtras = value) } }
+                )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_markers),
+                    checked = options.showMarkers,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showMarkers = value) } }
+                )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_pattern),
+                    checked = options.showPattern,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showPattern = value) } }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewBox(image: ImageBitmap?, ratio: Float) {
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        if (image == null) {
+            CircularProgressIndicator(modifier = Modifier.padding(48.dp))
+        } else {
+            Image(
+                bitmap = image,
+                contentDescription = stringResource(R.string.share_preview),
+                modifier = Modifier
+                    .heightIn(max = 460.dp)
+                    .aspectRatio(ratio)
+                    .clip(RoundedCornerShape(20.dp))
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp))
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeSwatch(theme: CardTheme, selected: Boolean, label: String, onClick: () -> Unit) {
+    val colors = themeColors(theme)
+    val shape = RoundedCornerShape(16.dp)
+    val ring = MaterialTheme.colorScheme.primary
+    val quiet = MaterialTheme.colorScheme.outlineVariant
+    Column(
+        modifier = Modifier
+            .width(64.dp)
+            .clickable(role = Role.RadioButton, onClickLabel = label, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(shape)
+                .then(
+                    if (theme == CardTheme.CLEAR) {
+                        Modifier.background(Color(0xFF5A5A5A))
+                    } else {
+                        Modifier.background(Brush.verticalGradient(listOf(Color(colors.top), Color(colors.bottom))))
+                    }
+                )
+                .border(if (selected) 3.dp else 1.dp, if (selected) ring else quiet, shape)
+        ) {
+            if (theme == CardTheme.CLEAR) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val cell = size.width / 4f
+                    for (row in 0 until 4) {
+                        for (col in 0 until 4) {
+                            if ((row + col) % 2 == 0) {
+                                drawRect(
+                                    color = Color(0xFF4A4A4A),
+                                    topLeft = Offset(col * cell, row * cell),
+                                    size = Size(cell, cell)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+private fun formatLabel(format: CardFormat): Int = when (format) {
+    CardFormat.STORY -> R.string.share_format_story
+    CardFormat.PORTRAIT -> R.string.share_format_portrait
+    CardFormat.SQUARE -> R.string.share_format_square
+    CardFormat.WIDE -> R.string.share_format_wide
+}
+
+private fun formatHint(format: CardFormat): Int = when (format) {
+    CardFormat.STORY -> R.string.share_hint_story
+    CardFormat.PORTRAIT -> R.string.share_hint_portrait
+    CardFormat.SQUARE -> R.string.share_hint_square
+    CardFormat.WIDE -> R.string.share_hint_wide
+}
+
+private fun themeLabel(theme: CardTheme): Int = when (theme) {
+    CardTheme.NIGHT -> R.string.share_theme_night
+    CardTheme.AURORA -> R.string.share_theme_aurora
+    CardTheme.SUNSET -> R.string.share_theme_sunset
+    CardTheme.PAPER -> R.string.share_theme_paper
+    CardTheme.MONO -> R.string.share_theme_mono
+    CardTheme.CLEAR -> R.string.share_theme_clear
+}
+
+private fun widthLabel(width: LineWidth): Int = when (width) {
+    LineWidth.THIN -> R.string.share_width_thin
+    LineWidth.NORMAL -> R.string.share_width_normal
+    LineWidth.BOLD -> R.string.share_width_bold
+}
+
+private fun accentLabel(accent: AccentColor): Int = when (accent) {
+    AccentColor.TEAL -> R.string.accent_teal
+    AccentColor.BLUE -> R.string.accent_blue
+    AccentColor.PURPLE -> R.string.accent_purple
+    AccentColor.ORANGE -> R.string.accent_orange
+    AccentColor.ROSE -> R.string.accent_rose
+    AccentColor.GREEN -> R.string.accent_green
+}

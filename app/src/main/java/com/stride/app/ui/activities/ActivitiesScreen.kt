@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,9 +59,11 @@ fun ActivitiesScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val units = LocalUnitSystem.current
+    val colors = MaterialTheme.colorScheme
+    val chipShape = RoundedCornerShape(12.dp)
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = colors.background,
         contentWindowInsets = NoInsets,
         topBar = { StrideTopBar(title = stringResource(R.string.activities_title)) }
     ) { padding ->
@@ -67,23 +72,65 @@ fun ActivitiesScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            // Horizontal activity type filter bar
             Row(
                 modifier = Modifier
                     .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val allSelected = state.filter == null
                 FilterChip(
-                    selected = state.filter == null,
+                    selected = allSelected,
                     onClick = { viewModel.setFilter(null) },
-                    label = { Text(text = stringResource(R.string.activities_filter_all)) }
+                    shape = chipShape,
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.primary.copy(alpha = 0.14f),
+                        selectedLabelColor = colors.primary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = allSelected,
+                        borderColor = colors.outlineVariant.copy(alpha = 0.6f),
+                        selectedBorderColor = colors.primary.copy(alpha = 0.45f)
+                    ),
+                    label = {
+                        Text(
+                            text = stringResource(R.string.activities_filter_all),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 )
                 ActivityType.entries.forEach { type ->
+                    val isSelected = state.filter == type
                     FilterChip(
-                        selected = state.filter == type,
+                        selected = isSelected,
                         onClick = { viewModel.setFilter(type) },
-                        label = { Text(text = stringResource(type.labelRes())) },
-                        leadingIcon = { Icon(imageVector = type.icon(), contentDescription = null) }
+                        shape = chipShape,
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.primary.copy(alpha = 0.14f),
+                            selectedLabelColor = colors.primary,
+                            selectedLeadingIconColor = colors.primary
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = isSelected,
+                            borderColor = colors.outlineVariant.copy(alpha = 0.6f),
+                            selectedBorderColor = colors.primary.copy(alpha = 0.45f)
+                        ),
+                        label = {
+                            Text(
+                                text = stringResource(type.labelRes()),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = type.icon(),
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
                     )
                 }
             }
@@ -97,8 +144,8 @@ fun ActivitiesScreen(
                         state.activities.size,
                         Formatters.distanceValue(state.totalDistanceMeters, units) + " " + distanceUnitLabel()
                     ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                    color = colors.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
                 )
                 LazyColumn(
@@ -120,6 +167,7 @@ fun ActivitiesScreen(
 
 @Composable
 private fun EmptyState() {
+    val colors = MaterialTheme.colorScheme
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -128,21 +176,22 @@ private fun EmptyState() {
         verticalArrangement = Arrangement.Center
     ) {
         IconBadge(
-            icon = Icons.AutoMirrored.Filled.DirectionsWalk,
-            tint = MaterialTheme.colorScheme.primary,
-            background = MaterialTheme.colorScheme.primaryContainer,
-            size = 72.dp
+            icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
+            tint = colors.primary,
+            background = colors.primaryContainer,
+            size = 68.dp
         )
         Text(
             text = stringResource(R.string.activities_empty_title),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = colors.onSurface,
             modifier = Modifier.padding(top = 16.dp)
         )
         Text(
             text = stringResource(R.string.activities_empty),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 8.dp)
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp)
         )
     }
 }
@@ -153,13 +202,14 @@ private fun ActivityCard(activity: Activity, onClick: () -> Unit, modifier: Modi
     val units = LocalUnitSystem.current
     val mode = LocalCalendarMode.current
     val locale = Locale.getDefault()
+    val colors = MaterialTheme.colorScheme
     val primary = activity.date.primaryMedium(mode, locale)
     val secondary = activity.date.secondaryMedium(mode, locale)
 
     StrideCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -167,25 +217,26 @@ private fun ActivityCard(activity: Activity, onClick: () -> Unit, modifier: Modi
             ) {
                 IconBadge(
                     icon = activity.type.icon(),
-                    tint = MaterialTheme.colorScheme.primary,
-                    background = MaterialTheme.colorScheme.primaryContainer
+                    tint = colors.primary,
+                    background = colors.primaryContainer,
+                    size = 38.dp
                 )
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = activity.displayTitle(context),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = colors.onSurface
                     )
                     Text(
                         text = if (secondary != null) "$primary  |  $secondary" else primary,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = colors.onSurfaceVariant
                     )
                 }
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 StatTile(
                     label = stringResource(R.string.label_distance),

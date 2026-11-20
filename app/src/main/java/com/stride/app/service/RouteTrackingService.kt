@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
-// Records the route of the open activity and keeps a notification with pause and finish buttons
+// Foreground route recorder
 @AndroidEntryPoint
 class RouteTrackingService : LifecycleService() {
 
@@ -35,6 +35,7 @@ class RouteTrackingService : LifecycleService() {
     @Inject lateinit var notificationFactory: NotificationFactory
 
     private var trackingJob: Job? = null
+    private var observerJob: Job? = null
     private var latestActivity: Activity? = null
     private var latestUnits: UnitSystem = UnitSystem.METRIC
 
@@ -61,6 +62,7 @@ class RouteTrackingService : LifecycleService() {
         }
         isRunning = true
 
+        // Handle action intents
         when (intent?.action) {
             ACTION_PAUSE -> lifecycleScope.launch {
                 safely { activityRepository.getActive()?.let { activityRepository.pause(it.id) } }
@@ -74,7 +76,7 @@ class RouteTrackingService : LifecycleService() {
         }
 
         startTracking()
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     private fun startTracking() {
@@ -87,29 +89,31 @@ class RouteTrackingService : LifecycleService() {
                 return@launch
             }
             val activityId = active.id
+            latestActivity = active
 
-            // The service stops by itself when the activity is finished from anywhere
-            launch {
-                combine(activityRepository.observeActive(), settingsRepository.units) { activity, units ->
-                    activity to units
-                }.collect { (activity, units) ->
-                    if (activity == null) {
-                        stopSelf()
-                    } else {
-                        latestActivity = activity
-                        latestUnits = units
-                        notificationManager.notify(
-                            Constants.ROUTE_NOTIFICATION_ID,
-                            notificationFactory.buildRouteNotification(activity, units, System.currentTimeMillis())
-                        )
+            if (observerJob?.isActive != true) {
+                observerJob = launch {
+                    combine(activityRepository.observeActive(), settingsRepository.units) { activity, units ->
+                        activity to units
+                    }.collect { (activity, units) ->
+                        if (activity == null) {
+                            stopSelf()
+                        } else {
+                            latestActivity = activity
+                            latestUnits = units
+                            notificationManager.notify(
+                                Constants.ROUTE_NOTIFICATION_ID,
+                                notificationFactory.buildRouteNotification(activity, units, System.currentTimeMillis())
+                            )
+                        }
                     }
                 }
             }
 
             locationDataSource.updates()
                 .filter { it.hasAccuracy() && it.accuracy <= Constants.MAX_LOCATION_ACCURACY_METERS }
-                .catch {
-                    Log.e(TAG, "Location stream failed", it)
+                .catch { error ->
+                    Log.e(TAG, "Location stream failed", error)
                     stopSelf()
                 }
                 .collect { location -> savePoint(activityId, location) }
@@ -117,6 +121,7 @@ class RouteTrackingService : LifecycleService() {
     }
 
     private suspend fun savePoint(activityId: Long, location: Location) {
+        if (latestActivity?.isPaused == true) return
         safely {
             activityRepository.addPoint(
                 activityId,
@@ -143,6 +148,8 @@ class RouteTrackingService : LifecycleService() {
 
     override fun onDestroy() {
         isRunning = false
+        observerJob?.cancel()
+        observerJob = null
         trackingJob?.cancel()
         trackingJob = null
         super.onDestroy()
@@ -154,7 +161,7 @@ class RouteTrackingService : LifecycleService() {
         const val ACTION_FINISH = "com.stride.app.action.FINISH"
         private const val TAG = "RouteTrackingService"
 
-        // True while the recording service is alive so the app can restart it after a crash
+        // Track active service state
         @Volatile
         var isRunning: Boolean = false
             private set

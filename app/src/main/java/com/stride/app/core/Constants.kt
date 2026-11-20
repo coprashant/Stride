@@ -32,4 +32,11 @@ object Constants {
     const val MOVING_MIN_SPEED_MPS = 0.4
     const val MIN_SAVE_DISTANCE_METERS = 50.0
     const val ALTITUDE_SMOOTHING = 0.2
+
+    // Background stop reminders
+    const val KILL_WINDOW_MILLIS = 7L * 24L * 60L * 60L * 1000L
+    const val NUDGE_KILLS_THRESHOLD = 2
+    const val NUDGE_SNOOZE_SUGGEST_MILLIS = 3L * 24L * 60L * 60L * 1000L
+    const val NUDGE_SNOOZE_URGENT_MILLIS = 24L * 60L * 60L * 1000L
+    const val NUDGE_MIN_INSTALL_DAYS = 1L
 }

@@ -11,6 +11,7 @@ import com.stride.app.data.sensor.StepSensorDataSource
 import com.stride.app.domain.model.DailySteps
 import com.stride.app.domain.usecase.ObserveTodayStepsUseCase
 import com.stride.app.domain.usecase.RecordSensorReadingUseCase
+import com.stride.app.widget.WidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -18,6 +19,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 
+// Foreground step tracker
 @AndroidEntryPoint
 class StepTrackingService : LifecycleService() {
 
@@ -26,7 +28,8 @@ class StepTrackingService : LifecycleService() {
     @Inject lateinit var observeTodaySteps: ObserveTodayStepsUseCase
     @Inject lateinit var notificationFactory: NotificationFactory
     @Inject lateinit var goalNotifier: GoalNotifier
-    @Inject lateinit var widgetUpdater: com.stride.app.widget.WidgetUpdater
+    @Inject lateinit var widgetUpdater: WidgetUpdater
+    @Inject lateinit var healthTracker: ServiceHealthTracker
 
     private var trackingJob: Job? = null
     private var latestToday: DailySteps? = null
@@ -43,7 +46,7 @@ class StepTrackingService : LifecycleService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
 
-        // Must go to foreground quickly after startForegroundService
+        // Promote to foreground quickly
         val started = startForegroundSafely(
             Constants.STEP_NOTIFICATION_ID,
             currentNotification(),
@@ -54,6 +57,7 @@ class StepTrackingService : LifecycleService() {
             return START_NOT_STICKY
         }
 
+        isRunning = true
         startTracking()
         return START_STICKY
     }
@@ -66,20 +70,26 @@ class StepTrackingService : LifecycleService() {
         if (trackingJob?.isActive == true) return
 
         trackingJob = lifecycleScope.launch {
+            // Record start health
+            healthTracker.markStarted()
             launch {
                 sensorDataSource.readings()
-                    .catch { Log.e(TAG, "Step sensor stream failed", it) }
+                    .catch { error -> Log.e(TAG, "Step sensor stream failed", error) }
                     .collect { raw -> saveReading(raw) }
             }
             launch {
                 observeTodaySteps()
-                    .catch { Log.e(TAG, "Today stream failed", it) }
+                    .catch { error -> Log.e(TAG, "Today stream failed", error) }
                     .collect { today ->
+                        val previous = latestToday
                         latestToday = today
-                        notificationManager.notify(
-                            Constants.STEP_NOTIFICATION_ID,
-                            notificationFactory.buildStepNotification(today.steps, today.goal)
-                        )
+                        val changed = previous?.steps != today.steps || previous?.goal != today.goal
+                        if (changed) {
+                            notificationManager.notify(
+                                Constants.STEP_NOTIFICATION_ID,
+                                notificationFactory.buildStepNotification(today.steps, today.goal)
+                            )
+                        }
                         notifyGoalSafely(today)
                         widgetUpdater.refresh()
                     }
@@ -108,12 +118,20 @@ class StepTrackingService : LifecycleService() {
     }
 
     override fun onDestroy() {
+        isRunning = false
+        // Mark stop when started
+        if (trackingJob != null) healthTracker.markStopped()
         trackingJob?.cancel()
         trackingJob = null
         super.onDestroy()
     }
 
-    private companion object {
-        const val TAG = "StepTrackingService"
+    companion object {
+        private const val TAG = "StepTrackingService"
+
+        // Track active step service
+        @Volatile
+        var isRunning: Boolean = false
+            private set
     }
 }

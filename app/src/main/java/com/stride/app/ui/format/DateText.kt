@@ -17,10 +17,17 @@ private fun DualDate.adFull(locale: Locale): String =
 private fun DualDate.adMedium(locale: Locale): String =
     ad.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
 
+private fun DualDate.adLong(locale: Locale): String =
+    ad.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale))
+
 private fun DualDate.bsLong(locale: Locale): String? = bs?.localizedLongText(locale)
 
 fun DualDate.primaryFull(mode: CalendarMode, locale: Locale): String =
     if (mode == CalendarMode.BS) bsLong(locale) ?: adFull(locale) else adFull(locale)
+
+// Day month and year without the weekday
+fun DualDate.primaryLong(mode: CalendarMode, locale: Locale): String =
+    if (mode == CalendarMode.BS) bsLong(locale) ?: adLong(locale) else adLong(locale)
 
 fun DualDate.secondaryFull(mode: CalendarMode, locale: Locale): String? =
     if (mode == CalendarMode.BS) adFull(locale) else bsLong(locale)

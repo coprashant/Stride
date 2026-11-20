@@ -1,19 +1,35 @@
 package com.stride.app
 
 import android.app.Application
+import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.stride.app.core.dispatcher.DispatcherProvider
+import com.stride.app.data.local.db.StrideDatabase
+import com.stride.app.data.local.prefs.StridePreferences
 import com.stride.app.worker.DayRolloverWorker
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
-import java.io.File
 import javax.inject.Inject
-import org.osmdroid.config.Configuration as OsmConfiguration
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @HiltAndroidApp
 class StrideApplication : Application(), Configuration.Provider {
 
     @Inject
     lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject
+    lateinit var dispatchers: DispatcherProvider
+
+    // Lazy so these are built on the background thread that warms them up
+    @Inject
+    lateinit var preferences: Lazy<StridePreferences>
+
+    @Inject
+    lateinit var database: Lazy<StrideDatabase>
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
@@ -22,15 +38,27 @@ class StrideApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
-        configureMap()
-        DayRolloverWorker.schedule(this)
+        warmUp()
     }
 
-    private fun configureMap() {
-        val config = OsmConfiguration.getInstance()
-        config.userAgentValue = packageName
-        val base = File(cacheDir, "osmdroid")
-        config.osmdroidBasePath = base
-        config.osmdroidTileCache = File(base, "tiles")
+    // Slow setup runs beside the first screen instead of in front of it
+    // Saved settings and the database are opened early so the first frame gets its data sooner
+    private fun warmUp() {
+        val scope = CoroutineScope(SupervisorJob() + dispatchers.io)
+        scope.launch { quietly("settings") { preferences.get().currentSettings() } }
+        scope.launch { quietly("database") { database.get().openHelper.writableDatabase } }
+        scope.launch { quietly("rollover") { DayRolloverWorker.schedule(this@StrideApplication) } }
+    }
+
+    private inline fun quietly(name: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (error: Exception) {
+            Log.w(TAG, "Warm up of $name failed", error)
+        }
+    }
+
+    private companion object {
+        const val TAG = "StrideApplication"
     }
 }

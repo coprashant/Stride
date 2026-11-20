@@ -2,6 +2,7 @@ package com.stride.app.ui.map
 
 import android.annotation.SuppressLint
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
 import android.view.MotionEvent
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +15,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.view.doOnLayout
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -36,7 +38,6 @@ private const val LIVE_ZOOM = 17.0
 private const val FIT_BORDER_PIXELS = 96
 private const val TINY_SPAN_DEGREES = 0.0002
 
-// Live mode follows the last point and fit mode zooms to show the whole route with start and finish dots
 @SuppressLint("ClickableViewAccessibility")
 @Composable
 fun RouteMapView(
@@ -49,9 +50,10 @@ fun RouteMapView(
     val lineColor = MaterialTheme.colorScheme.primary.toArgb()
     val settings = LocalAppSettings.current
     val invertTiles = LocalIsDark.current && settings.darkMap
-    val tileSource = if (settings.mapStyle == MapStyle.TOPOGRAPHIC) TileSourceFactory.OpenTopo else TileSourceFactory.MAPNIK
 
     val mapView = remember {
+        // Tile cache config must run before creating the first MapView
+        MapConfig.ensure(context)
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
@@ -60,7 +62,6 @@ fun RouteMapView(
             maxZoomLevel = 19.0
             controller.setZoom(NEPAL_ZOOM)
             controller.setCenter(NEPAL_CENTER)
-            // Keep map gestures from being stolen by the scrolling parent
             setOnTouchListener { view, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
@@ -72,6 +73,7 @@ fun RouteMapView(
             }
         }
     }
+    val tileSource = if (settings.mapStyle == MapStyle.TOPOGRAPHIC) TileSourceFactory.OpenTopo else TileSourceFactory.MAPNIK
 
     DisposableEffect(lifecycleOwner, mapView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -103,8 +105,8 @@ fun RouteMapView(
 private fun dot(color: Int): GradientDrawable = GradientDrawable().apply {
     shape = GradientDrawable.OVAL
     setColor(color)
-    setStroke(4, Color.WHITE)
-    setSize(36, 36)
+    setStroke(5, Color.WHITE)
+    setSize(38, 38)
 }
 
 private fun dotMarker(view: MapView, position: GeoPoint, color: Int): Marker = Marker(view).apply {
@@ -129,7 +131,9 @@ private fun renderRoute(view: MapView, points: List<RoutePoint>, lineColor: Int,
         val line = Polyline(view).apply {
             setPoints(geoPoints)
             outlinePaint.color = lineColor
-            outlinePaint.strokeWidth = 12f
+            outlinePaint.strokeWidth = 13f
+            outlinePaint.strokeCap = Paint.Cap.ROUND
+            outlinePaint.strokeJoin = Paint.Join.ROUND
         }
         view.overlays.add(line)
     }
@@ -150,7 +154,8 @@ private fun renderRoute(view: MapView, points: List<RoutePoint>, lineColor: Int,
                 view.controller.setZoom(LIVE_ZOOM)
                 view.controller.setCenter(geoPoints.first())
             } else {
-                view.zoomToBoundingBox(box, false, FIT_BORDER_PIXELS)
+                // Defer bounding fit until MapView has non-zero layout dimensions
+                view.doOnLayout { fitToBox(view, box) }
             }
         } else {
             if (previousCount == 0) view.controller.setZoom(LIVE_ZOOM)
@@ -161,7 +166,13 @@ private fun renderRoute(view: MapView, points: List<RoutePoint>, lineColor: Int,
     view.invalidate()
 }
 
-// Attribution text required by the map providers and it changes with the map style
+private fun fitToBox(view: MapView, box: BoundingBox) {
+    val minSide = minOf(view.width, view.height)
+    if (minSide <= 0) return
+    val border = minOf(FIT_BORDER_PIXELS, minSide / 4)
+    view.zoomToBoundingBox(box, false, border)
+}
+
 @Composable
 fun MapAttribution(modifier: Modifier = Modifier) {
     val style = LocalAppSettings.current.mapStyle

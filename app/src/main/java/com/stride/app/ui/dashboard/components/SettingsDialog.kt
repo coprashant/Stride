@@ -6,12 +6,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -50,7 +53,13 @@ fun SettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.settings_title)) },
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Text(
+                text = stringResource(R.string.settings_title),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -75,7 +84,11 @@ fun SettingsDialog(
                     onChange = { weightText = it }
                 )
 
-                Text(text = stringResource(R.string.settings_units), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = stringResource(R.string.settings_units),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -83,16 +96,22 @@ fun SettingsDialog(
                     FilterChip(
                         selected = units == UnitSystem.METRIC,
                         onClick = { unitsName = UnitSystem.METRIC.name },
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text(text = stringResource(R.string.units_metric)) }
                     )
                     FilterChip(
                         selected = units == UnitSystem.IMPERIAL,
                         onClick = { unitsName = UnitSystem.IMPERIAL.name },
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text(text = stringResource(R.string.units_imperial)) }
                     )
                 }
 
-                Text(text = stringResource(R.string.settings_language), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -100,11 +119,13 @@ fun SettingsDialog(
                     FilterChip(
                         selected = !isNepali,
                         onClick = { setLanguage("en") },
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text(text = stringResource(R.string.language_english)) }
                     )
                     FilterChip(
                         selected = isNepali,
                         onClick = { setLanguage("ne") },
+                        shape = RoundedCornerShape(12.dp),
                         label = { Text(text = stringResource(R.string.language_nepali)) }
                     )
                 }
@@ -130,7 +151,7 @@ fun SettingsDialog(
     )
 }
 
-// The activity restarts by itself after the locale changes
+// Activity restarts automatically after locale update
 private fun setLanguage(tag: String) {
     AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
 }
@@ -148,6 +169,11 @@ private fun NumberField(
         label = { Text(text = label) },
         singleLine = true,
         isError = isError,
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+            focusedBorderColor = MaterialTheme.colorScheme.primary
+        ),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
 }

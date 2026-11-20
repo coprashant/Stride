@@ -11,6 +11,7 @@ import com.stride.app.MainActivity
 import com.stride.app.R
 import com.stride.app.core.Constants
 import com.stride.app.domain.model.Activity
+import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.UnitSystem
 import com.stride.app.ui.format.Formatters
 import com.stride.app.ui.format.labelRes
@@ -23,7 +24,8 @@ import javax.inject.Singleton
 class NotificationFactory @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    private val numberFormat: NumberFormat = NumberFormat.getIntegerInstance()
+    // Recreate formatter for locale changes
+    private fun numberFormat(): NumberFormat = NumberFormat.getIntegerInstance()
 
     fun createChannels() {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -58,50 +60,73 @@ class NotificationFactory @Inject constructor(
     }
 
     fun buildStartingNotification(): Notification {
+        val title = context.getString(R.string.notif_steps_starting_title)
+        val body = context.getString(R.string.notif_steps_starting_text)
         return base(Constants.STEP_CHANNEL_ID)
-            .setContentTitle(context.getString(R.string.notif_steps_starting_title))
-            .setContentText(context.getString(R.string.notif_steps_starting_text))
+            .setSubText(context.getString(R.string.widget_steps_label))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .build()
     }
 
     fun buildStepNotification(steps: Int, goal: Int): Notification {
         val safeGoal = goal.coerceAtLeast(1)
-        val percent = ((steps.toLong() * 100L) / safeGoal).toInt()
+        val safeSteps = steps.coerceAtLeast(0)
+        val percent = ((safeSteps.toLong() * 100L) / safeGoal).toInt()
+        val title = context.getString(R.string.notif_steps_title, numberFormat().format(safeSteps))
+        val body = context.getString(R.string.notif_steps_text, percent, numberFormat().format(safeGoal))
+
         return base(Constants.STEP_CHANNEL_ID)
-            .setContentTitle(context.getString(R.string.notif_steps_title, numberFormat.format(steps)))
-            .setContentText(
-                context.getString(R.string.notif_steps_text, percent, numberFormat.format(safeGoal))
-            )
-            .setProgress(safeGoal, steps.coerceIn(0, safeGoal), false)
+            .setSubText(context.getString(R.string.widget_steps_label))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setProgress(safeGoal, safeSteps.coerceAtMost(safeGoal), false)
+            .setShowWhen(true)
             .build()
     }
 
-    fun buildGoalNotification(steps: Int): Notification {
+    fun buildGoalNotification(steps: Int, streak: Int = 0): Notification {
+        val baseBody = context.getString(R.string.notif_goal_text, numberFormat().format(steps))
+        val streakSuffix = if (streak > 0) {
+            "  ·  " + context.getString(R.string.widget_streak, Formatters.number(streak))
+        } else {
+            ""
+        }
+        val fullBody = baseBody + streakSuffix
+
         return NotificationCompat.Builder(context, Constants.GOAL_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_steps)
+            .setColor(context.getColor(R.color.ic_launcher_background))
+            .setSubText(context.getString(R.string.widget_title))
             .setContentTitle(context.getString(R.string.notif_goal_title))
-            .setContentText(context.getString(R.string.notif_goal_text, numberFormat.format(steps)))
+            .setContentText(fullBody)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(fullBody))
+            .setShowWhen(true)
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setContentIntent(openAppIntent())
             .build()
     }
 
-    // Recording notification with a running timer and pause and finish buttons
+    // Build route tracking notification
     fun buildRouteNotification(activity: Activity?, units: UnitSystem, nowMillis: Long): Notification {
-        val typeName = context.getString((activity?.type ?: com.stride.app.domain.model.ActivityType.WALK).labelRes())
+        val typeName = context.getString((activity?.type ?: ActivityType.WALK).labelRes())
         val paused = activity?.isPaused == true
         val distanceText = Formatters.distanceValue(activity?.distanceMeters ?: 0.0, units) + " " +
-            context.getString(if (units == UnitSystem.METRIC) R.string.unit_km else R.string.unit_mi)
+                context.getString(if (units == UnitSystem.METRIC) R.string.unit_km else R.string.unit_mi)
+        val title = context.getString(
+            if (paused) R.string.notif_route_paused else R.string.notif_route_recording,
+            typeName
+        )
+        val body = context.getString(R.string.notif_route_text, distanceText)
 
         val builder = base(Constants.ROUTE_CHANNEL_ID)
-            .setContentTitle(
-                context.getString(
-                    if (paused) R.string.notif_route_paused else R.string.notif_route_recording,
-                    typeName
-                )
-            )
-            .setContentText(context.getString(R.string.notif_route_text, distanceText))
+            .setSubText(typeName)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
 
         if (activity != null && !paused) {
             builder.setShowWhen(true)
@@ -110,11 +135,17 @@ class NotificationFactory @Inject constructor(
         }
         if (activity != null) {
             if (paused) {
-                builder.addAction(serviceAction(RouteTrackingService.ACTION_RESUME, R.string.notif_action_resume, 11))
+                builder.addAction(
+                    serviceAction(RouteTrackingService.ACTION_RESUME, R.string.notif_action_resume, 11)
+                )
             } else {
-                builder.addAction(serviceAction(RouteTrackingService.ACTION_PAUSE, R.string.notif_action_pause, 12))
+                builder.addAction(
+                    serviceAction(RouteTrackingService.ACTION_PAUSE, R.string.notif_action_pause, 12)
+                )
             }
-            builder.addAction(serviceAction(RouteTrackingService.ACTION_FINISH, R.string.notif_action_finish, 13))
+            builder.addAction(
+                serviceAction(RouteTrackingService.ACTION_FINISH, R.string.notif_action_finish, 13)
+            )
         }
         return builder.build()
     }
@@ -133,6 +164,7 @@ class NotificationFactory @Inject constructor(
     private fun base(channelId: String): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_steps)
+            .setColor(context.getColor(R.color.ic_launcher_background))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)

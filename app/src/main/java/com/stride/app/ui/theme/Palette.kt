@@ -7,23 +7,56 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import com.stride.app.domain.model.AccentColor
 
-// Builds complete color schemes from one seed color per accent
-// Every surface role is set so no default purple tint leaks into the app
+// Builds balanced light and dark color schemes for a step counter UI
 object Palette {
 
-    private data class Seed(val primary: Color, val tertiary: Color)
-
-    private val seeds = mapOf(
-        AccentColor.TEAL to Seed(Color(0xFF16806C), Color(0xFFE08A1E)),
-        AccentColor.BLUE to Seed(Color(0xFF2563EB), Color(0xFF0E9AA7)),
-        AccentColor.PURPLE to Seed(Color(0xFF7C3AED), Color(0xFFDB2777)),
-        AccentColor.ORANGE to Seed(Color(0xFFC2410C), Color(0xFF0E7490)),
-        AccentColor.ROSE to Seed(Color(0xFFE11D48), Color(0xFF5B5BD6)),
-        AccentColor.GREEN to Seed(Color(0xFF15803D), Color(0xFFD97706))
+    private data class Seed(
+        val lightPrimary: Color,
+        val darkPrimary: Color,
+        val lightTertiary: Color,
+        val darkTertiary: Color
     )
 
-    // Main color shown in the accent picker
-    fun swatch(accent: AccentColor): Color = seeds.getValue(accent).primary
+    private val seeds = mapOf(
+        AccentColor.TEAL to Seed(
+            lightPrimary = Color(0xFF0F766E),
+            darkPrimary = Color(0xFF2DD4BF),
+            lightTertiary = Color(0xFFB45309),
+            darkTertiary = Color(0xFFFBBF24)
+        ),
+        AccentColor.BLUE to Seed(
+            lightPrimary = Color(0xFF1D4ED8),
+            darkPrimary = Color(0xFF60A5FA),
+            lightTertiary = Color(0xFF0E7490),
+            darkTertiary = Color(0xFF38BDF8)
+        ),
+        AccentColor.PURPLE to Seed(
+            lightPrimary = Color(0xFF6D28D9),
+            darkPrimary = Color(0xFFA78BFA),
+            lightTertiary = Color(0xFFBE185D),
+            darkTertiary = Color(0xFFF472B6)
+        ),
+        AccentColor.ORANGE to Seed(
+            lightPrimary = Color(0xFFC2410C),
+            darkPrimary = Color(0xFFFB923C),
+            lightTertiary = Color(0xFF0F766E),
+            darkTertiary = Color(0xFF2DD4BF)
+        ),
+        AccentColor.ROSE to Seed(
+            lightPrimary = Color(0xFFBE123C),
+            darkPrimary = Color(0xFFFB7185),
+            lightTertiary = Color(0xFF4338CA),
+            darkTertiary = Color(0xFF818CF8)
+        ),
+        AccentColor.GREEN to Seed(
+            lightPrimary = Color(0xFF15803D),
+            darkPrimary = Color(0xFF4ADE80),
+            lightTertiary = Color(0xFFB45309),
+            darkTertiary = Color(0xFFFBBF24)
+        )
+    )
+
+    fun swatch(accent: AccentColor): Color = seeds.getValue(accent).lightPrimary
 
     fun scheme(accent: AccentColor, dark: Boolean, amoled: Boolean): ColorScheme {
         val seed = seeds.getValue(accent)
@@ -33,91 +66,85 @@ object Palette {
     private fun mix(a: Color, b: Color, amount: Float): Color = lerp(a, b, amount)
 
     private fun lightScheme(seed: Seed): ColorScheme {
-        val p = seed.primary
-        val t = seed.tertiary
-        val white = Color.White
-        val black = Color.Black
-        val ink = mix(Color(0xFF16191A), p, 0.06f)
-        val secondary = mix(p, Color(0xFF6B7280), 0.55f)
-        val base = mix(white, p, 0.035f)
+        val p = seed.lightPrimary
+        val t = seed.lightTertiary
+        val secondary = mix(LightMutedInk, p, 0.25f)
 
         return lightColorScheme(
             primary = p,
-            onPrimary = white,
-            primaryContainer = mix(white, p, 0.20f),
-            onPrimaryContainer = mix(black, p, 0.45f),
-            inversePrimary = mix(p, white, 0.5f),
+            onPrimary = Color.White,
+            primaryContainer = mix(LightSurface, p, 0.14f),
+            onPrimaryContainer = mix(LightInk, p, 0.35f),
+            inversePrimary = seed.darkPrimary,
             secondary = secondary,
-            onSecondary = white,
-            secondaryContainer = mix(white, secondary, 0.20f),
-            onSecondaryContainer = mix(black, secondary, 0.45f),
+            onSecondary = Color.White,
+            secondaryContainer = mix(LightSurface, secondary, 0.14f),
+            onSecondaryContainer = LightInk,
             tertiary = t,
-            onTertiary = white,
-            tertiaryContainer = mix(white, t, 0.24f),
-            onTertiaryContainer = mix(black, t, 0.45f),
-            background = base,
-            onBackground = ink,
-            surface = base,
-            onSurface = ink,
-            surfaceVariant = mix(white, p, 0.10f),
-            onSurfaceVariant = mix(Color(0xFF4B5563), p, 0.15f),
+            onTertiary = Color.White,
+            tertiaryContainer = mix(LightSurface, t, 0.14f),
+            onTertiaryContainer = mix(LightInk, t, 0.30f),
+            background = LightCanvas,
+            onBackground = LightInk,
+            surface = LightCanvas,
+            onSurface = LightInk,
+            surfaceVariant = LightSubtleSurface,
+            onSurfaceVariant = LightMutedInk,
             surfaceTint = p,
-            inverseSurface = Color(0xFF2B2F31),
-            inverseOnSurface = Color(0xFFF1F3F3),
-            outline = mix(Color(0xFF7B8794), p, 0.2f),
-            outlineVariant = mix(white, p, 0.22f),
-            surfaceBright = base,
-            surfaceDim = mix(white, p, 0.10f),
-            surfaceContainerLowest = white,
-            surfaceContainerLow = mix(white, p, 0.03f),
-            surfaceContainer = mix(white, p, 0.055f),
-            surfaceContainerHigh = mix(white, p, 0.08f),
-            surfaceContainerHighest = mix(white, p, 0.105f)
+            inverseSurface = DarkInk,
+            inverseOnSurface = LightCanvas,
+            outline = LightOutline,
+            outlineVariant = LightHairline,
+            surfaceBright = LightSurface,
+            surfaceDim = LightSubtleSurface,
+            surfaceContainerLowest = LightSurface,
+            surfaceContainerLow = mix(LightCanvas, LightSurface, 0.5f),
+            surfaceContainer = LightSurface,
+            surfaceContainerHigh = mix(LightSurface, p, 0.05f),
+            surfaceContainerHighest = mix(LightSurface, p, 0.09f)
         )
     }
 
     private fun darkScheme(seed: Seed, amoled: Boolean): ColorScheme {
-        val s = seed.primary
-        val white = Color.White
-        val black = Color.Black
-        val p = mix(s, white, 0.42f)
-        val t = mix(seed.tertiary, white, 0.30f)
-        val secondary = mix(p, Color(0xFFB4BCBE), 0.55f)
-        val base = if (amoled) black else mix(Color(0xFF0F1212), s, 0.08f)
-        val ink = mix(Color(0xFFE6E9E8), s, 0.05f)
+        val p = seed.darkPrimary
+        val t = seed.darkTertiary
+        val secondary = mix(DarkMutedInk, p, 0.22f)
+        val base = if (amoled) Color.Black else DarkCanvas
+        val cardSurface = if (amoled) Color(0xFF090B0A) else DarkSurface
+        val elevatedSurface = if (amoled) Color(0xFF121614) else DarkElevatedSurface
 
         return darkColorScheme(
             primary = p,
-            onPrimary = mix(black, s, 0.30f),
-            primaryContainer = mix(black, s, 0.45f),
-            onPrimaryContainer = mix(white, s, 0.18f),
-            inversePrimary = s,
+            onPrimary = Color(0xFF081210),
+            primaryContainer = mix(DarkSurface, p, 0.22f),
+            onPrimaryContainer = DarkInk,
+            inversePrimary = seed.lightPrimary,
             secondary = secondary,
-            onSecondary = mix(black, secondary, 0.25f),
-            secondaryContainer = mix(black, secondary, 0.35f),
-            onSecondaryContainer = mix(white, secondary, 0.2f),
+            onSecondary = Color(0xFF0E1211),
+            secondaryContainer = mix(DarkSurface, secondary, 0.20f),
+            onSecondaryContainer = DarkInk,
             tertiary = t,
-            onTertiary = mix(black, t, 0.25f),
-            tertiaryContainer = mix(black, t, 0.40f),
-            onTertiaryContainer = mix(white, t, 0.2f),
+            onTertiary = Color(0xFF120E08),
+            tertiaryContainer = mix(DarkSurface, t, 0.20f),
+            onTertiaryContainer = DarkInk,
             background = base,
-            onBackground = ink,
+            onBackground = DarkInk,
             surface = base,
-            onSurface = ink,
-            surfaceVariant = mix(base, s, 0.20f),
-            onSurfaceVariant = mix(Color(0xFFB4BCBE), s, 0.10f),
+            onSurface = DarkInk,
+            surfaceVariant = elevatedSurface,
+            onSurfaceVariant = DarkMutedInk,
             surfaceTint = p,
-            inverseSurface = Color(0xFFE2E6E5),
-            inverseOnSurface = Color(0xFF2B2F31),
-            outline = mix(Color(0xFF8A9496), s, 0.15f),
-            outlineVariant = mix(base, s, 0.30f),
-            surfaceBright = mix(base, s, 0.20f),
+            inverseSurface = LightInk,
+            inverseOnSurface = DarkInk,
+            outline = DarkOutline,
+            outlineVariant = DarkHairline,
+            surfaceBright = elevatedSurface,
             surfaceDim = base,
-            surfaceContainerLowest = if (amoled) black else mix(base, black, 0.35f),
-            surfaceContainerLow = mix(base, s, 0.06f),
-            surfaceContainer = mix(base, s, 0.10f),
-            surfaceContainerHigh = mix(base, s, 0.14f),
-            surfaceContainerHighest = mix(base, s, 0.18f)
+            surfaceContainerLowest = if (amoled) Color.Black else mix(base, Color.Black, 0.35f),
+            surfaceContainerLow = cardSurface,
+            surfaceContainer = cardSurface,
+            surfaceContainerHigh = elevatedSurface,
+            surfaceContainerHighest = mix(elevatedSurface, p, 0.10f)
         )
     }
 }

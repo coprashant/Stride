@@ -24,12 +24,9 @@
     <string name="unit_kcal">किलोक्यालोरी</string>
     <string name="date_ad">ईस्वी</string>
     <string name="date_bs">वि.सं.</string>
-    <string name="date_bs_unavailable">वि.सं. मिति उपलब्ध छैन</string>
     <string name="weekly_title">पछिल्लो ७ दिन</string>
-    <string name="weekly_hint">धर्सिलो रेखाले तपाईंको लक्ष्य जनाउँछ। दिनको संख्या मुख्य पात्रो पहिले देखाइन्छ।</string>
+    <string name="weekly_hint">धर्सिलो रेखाले तपाईंको लक्ष्य जनाउँछ। विवरण हेर्न कुनै दिनमा थिच्नुहोस्।</string>
 
-    <string name="streak_title">दैनिक लक्ष्य श्रृंखला</string>
-    <string name="streak_current">हालको श्रृंखला</string>
     <string name="streak_best">उत्कृष्ट श्रृंखला</string>
     <string name="streak_days">%1$s दिन</string>
     <string name="streak_hint">श्रृंखला जोगाउन हरेक दिन आफ्नो पाइला लक्ष्य पूरा गर्नुहोस्।</string>

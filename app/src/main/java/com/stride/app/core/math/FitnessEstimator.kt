@@ -4,6 +4,8 @@ import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.UserProfile
 import kotlin.math.roundToInt
 
+enum class BmiCategory { UNDERWEIGHT, NORMAL, OVERWEIGHT, OBESE }
+
 object FitnessEstimator {
     private const val KCAL_PER_KG_PER_KM = 0.57
 
@@ -17,6 +19,19 @@ object FitnessEstimator {
 
     fun calories(steps: Int, profile: UserProfile): Int {
         return (distanceKm(steps, profile) * profile.weightKg * KCAL_PER_KG_PER_KM).roundToInt()
+    }
+
+    // Body mass index from height and weight
+    fun bmi(profile: UserProfile): Double {
+        val meters = profile.heightCm.coerceAtLeast(1) / 100.0
+        return profile.weightKg / (meters * meters)
+    }
+
+    fun bmiCategory(bmi: Double): BmiCategory = when {
+        bmi < 18.5 -> BmiCategory.UNDERWEIGHT
+        bmi < 25.0 -> BmiCategory.NORMAL
+        bmi < 30.0 -> BmiCategory.OVERWEIGHT
+        else -> BmiCategory.OBESE
     }
 
     // Calories from MET values which are a standard way to estimate effort

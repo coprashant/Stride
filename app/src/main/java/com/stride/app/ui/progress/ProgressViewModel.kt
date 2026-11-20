@@ -13,6 +13,7 @@ import com.stride.app.domain.logic.StreakCalculator
 import com.stride.app.domain.model.Achievement
 import com.stride.app.domain.model.CalendarMode
 import com.stride.app.domain.model.CalendarMonth
+import com.stride.app.domain.model.DailySteps
 import com.stride.app.domain.model.PeriodStats
 import com.stride.app.domain.model.PersonalRecords
 import com.stride.app.domain.model.StatsPeriod
@@ -20,9 +21,9 @@ import com.stride.app.domain.model.StreakInfo
 import com.stride.app.domain.repository.ActivityRepository
 import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.domain.repository.StepRepository
-import com.stride.app.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.DayOfWeek
+import java.time.LocalDate
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,10 +31,29 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
-// Month position relative to the current month in one calendar
-private data class MonthCursor(val mode: CalendarMode, val offset: Int)
+private data class MonthCursor(
+    val mode: CalendarMode,
+    val offset: Int,
+    val followsGlobal: Boolean = true
+)
+
+// Keeps the last result and returns it again while the inputs are equal
+// Changing the month or the period then leaves the other parts untouched
+private class Cached<T> {
+    private var inputs: List<Any?>? = null
+    private var value: T? = null
+
+    @Suppress("UNCHECKED_CAST")
+    fun get(vararg key: Any?, compute: () -> T): T {
+        val wanted = key.asList()
+        if (inputs == wanted) return value as T
+        return compute().also {
+            value = it
+            inputs = wanted
+        }
+    }
+}
 
 data class ProgressUiState(
     val isLoading: Boolean = true,
@@ -52,16 +72,22 @@ data class ProgressUiState(
 class ProgressViewModel @Inject constructor(
     activityRepository: ActivityRepository,
     stepRepository: StepRepository,
-    private val settingsRepository: SettingsRepository,
+    settingsRepository: SettingsRepository,
     private val calendarBuilder: CalendarMonthBuilder,
     private val converter: BsDateConverter,
     private val dateProvider: AdDateProvider,
-    private val widgetUpdater: WidgetUpdater,
     dispatchers: DispatcherProvider
 ) : ViewModel() {
 
     private val period = MutableStateFlow(StatsPeriod.WEEK)
     private val cursor = MutableStateFlow(MonthCursor(CalendarMode.AD, 0))
+
+    private val streakCache = Cached<StreakInfo>()
+    private val stepsByDateCache = Cached<Map<LocalDate, DailySteps>>()
+    private val statsCache = Cached<PeriodStats>()
+    private val calendarCache = Cached<CalendarMonth?>()
+    private val recordsCache = Cached<PersonalRecords>()
+    private val achievementsCache = Cached<List<Achievement>>()
 
     val uiState: StateFlow<ProgressUiState> = combine(
         activityRepository.observeFinished(),
@@ -72,34 +98,46 @@ class ProgressViewModel @Inject constructor(
     ) { activities, history, settings, selectedPeriod, monthCursor ->
         val today = dateProvider.today()
         val bsToday = converter.toBs(today)
-        // The calendar follows the primary calendar from settings and falls back to AD outside the BS table
-        val mode = if (settings.calendarMode == CalendarMode.BS && bsToday != null) CalendarMode.BS else CalendarMode.AD
+        val selectedMode = if (monthCursor.followsGlobal) settings.calendarMode else monthCursor.mode
+        val mode = if (selectedMode == CalendarMode.BS && bsToday != null) CalendarMode.BS else CalendarMode.AD
         val offset = if (monthCursor.mode == mode) monthCursor.offset else 0
         val (year, month) = if (mode == CalendarMode.BS && bsToday != null) {
             shift(bsToday.year, bsToday.month, offset)
         } else {
             shift(today.year, today.monthValue, offset)
         }
-        val streak = StreakCalculator.calculate(history, today)
+        val firstDay = settings.firstDayOfWeek
+
+        // Each part is rebuilt only when its own inputs change
+        val streak = streakCache.get(history, today) { StreakCalculator.calculate(history, today) }
+        val stepsByDate = stepsByDateCache.get(history) { history.associateBy { it.date.ad } }
 
         ProgressUiState(
             isLoading = false,
             streak = streak,
             period = selectedPeriod,
-            stats = StatsCalculator.calculate(activities, history, selectedPeriod, today, settings.firstDayOfWeek),
+            stats = statsCache.get(activities, history, selectedPeriod, today, firstDay) {
+                StatsCalculator.calculate(activities, history, selectedPeriod, today, firstDay)
+            },
             calendarMode = mode,
-            firstDay = settings.firstDayOfWeek,
-            calendar = calendarBuilder.build(
-                mode = mode,
-                year = year,
-                month = month,
-                stepsByDate = history.associateBy { it.date.ad },
-                today = today,
-                defaultGoal = settings.goal,
-                firstDay = settings.firstDayOfWeek
-            ),
-            records = PersonalRecordsCalculator.calculate(activities, history),
-            achievements = AchievementEvaluator.evaluate(history, activities, streak),
+            firstDay = firstDay,
+            calendar = calendarCache.get(stepsByDate, mode, year, month, today, settings.goal, firstDay) {
+                calendarBuilder.build(
+                    mode = mode,
+                    year = year,
+                    month = month,
+                    stepsByDate = stepsByDate,
+                    today = today,
+                    defaultGoal = settings.goal,
+                    firstDay = firstDay
+                )
+            },
+            records = recordsCache.get(activities, history) {
+                PersonalRecordsCalculator.calculate(activities, history)
+            },
+            achievements = achievementsCache.get(history, activities, streak) {
+                AchievementEvaluator.evaluate(history, activities, streak)
+            },
             bsAvailable = bsToday != null
         )
     }
@@ -114,13 +152,8 @@ class ProgressViewModel @Inject constructor(
         period.value = value
     }
 
-    // The same setting is used in the settings page so the whole app follows it
     fun setMode(mode: CalendarMode) {
-        cursor.value = MonthCursor(mode, 0)
-        viewModelScope.launch {
-            settingsRepository.update { it.copy(calendarMode = mode) }
-            widgetUpdater.refresh(force = true)
-        }
+        cursor.value = MonthCursor(mode, 0, followsGlobal = false)
     }
 
     fun previousMonth() = moveMonth(-1)
@@ -131,7 +164,7 @@ class ProgressViewModel @Inject constructor(
         val mode = uiState.value.calendarMode
         val current = cursor.value
         val base = if (current.mode == mode) current.offset else 0
-        cursor.value = MonthCursor(mode, base + delta)
+        cursor.value = current.copy(mode = mode, offset = base + delta)
     }
 
     private fun shift(year: Int, month: Int, offset: Int): Pair<Int, Int> {

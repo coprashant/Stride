@@ -1,10 +1,12 @@
 package com.stride.app.ui.common
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
@@ -31,18 +33,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-// Fades and slides content in one after another so screens feel alive when they open
+// Staggered entrance fade and lift for screen sections
 @Composable
 fun Appear(index: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        delay(index * 70L)
+        delay(index * 45L)
         visible = true
     }
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = fadeIn(tween(400)) + slideInVertically(tween(400)) { it / 8 }
+        enter = fadeIn(tween(durationMillis = 320, easing = EaseOutCubic)) +
+                slideInVertically(tween(durationMillis = 320, easing = EaseOutCubic)) { it / 10 }
     ) {
         content()
     }
@@ -60,14 +63,15 @@ fun IconBadge(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(background),
+            .background(background)
+            .border(width = 1.dp, color = tint.copy(alpha = 0.2f), shape = CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(size * 0.55f)
+            modifier = Modifier.size(size * 0.52f)
         )
     }
 }
@@ -80,7 +84,13 @@ fun StrideTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     TopAppBar(
-        title = { Text(text = title, fontWeight = FontWeight.Bold, maxLines = 1) },
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                maxLines = 1
+            )
+        },
         navigationIcon = navigationIcon,
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(

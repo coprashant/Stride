@@ -29,7 +29,9 @@ data class AppSettings(
     val keepScreenOn: Boolean = true,
     val mapStyle: MapStyle = MapStyle.STANDARD,
     val darkMap: Boolean = true,
-    val goalAlert: Boolean = true
+    val goalAlert: Boolean = true,
+    // False only until the welcome flow is finished or skipped
+    val onboardingDone: Boolean = true
 ) {
     val profile: UserProfile get() = UserProfile(heightCm = heightCm, weightKg = weightKg)
 }

@@ -16,6 +16,7 @@ import com.stride.app.domain.model.AppFont
 import com.stride.app.domain.model.AppSettings
 import com.stride.app.domain.model.CalendarMode
 import com.stride.app.domain.model.MapStyle
+import com.stride.app.domain.model.ServiceHealth
 import com.stride.app.domain.model.ThemeMode
 import com.stride.app.domain.model.UnitSystem
 import java.io.IOException
@@ -56,6 +57,16 @@ class StridePreferences @Inject constructor(
         val MAP_STYLE = stringPreferencesKey("map_style")
         val DARK_MAP = booleanPreferencesKey("dark_map")
         val GOAL_ALERT = booleanPreferencesKey("goal_alert")
+        val ONBOARDED = booleanPreferencesKey("onboarded")
+        val SVC_RUNNING = booleanPreferencesKey("svc_running")
+        val SVC_BOOT = intPreferencesKey("svc_boot_count")
+        val SVC_BUILD = longPreferencesKey("svc_build_time")
+        val KILL_COUNT = intPreferencesKey("kill_count")
+        val KILL_WINDOW_START = longPreferencesKey("kill_window_start")
+        val KILL_LAST = longPreferencesKey("kill_last")
+        val NUDGE_SNOOZE_UNTIL = longPreferencesKey("nudge_snooze_until")
+        val NUDGE_HIDDEN = booleanPreferencesKey("nudge_hidden")
+        val STREAK_CELEBRATED_DATE = stringPreferencesKey("streak_celebrated_date")
     }
 
     private val safeData: Flow<Preferences> = dataStore.data.catch { error ->
@@ -91,6 +102,55 @@ class StridePreferences @Inject constructor(
             prefs[Keys.MAP_STYLE] = updated.mapStyle.name
             prefs[Keys.DARK_MAP] = updated.darkMap
             prefs[Keys.GOAL_ALERT] = updated.goalAlert
+            prefs[Keys.ONBOARDED] = updated.onboardingDone
+        }
+    }
+
+    // Health of the step service and the reminder choices of the user
+    val serviceHealth: Flow<ServiceHealth> = safeData.map { it.toServiceHealth() }.distinctUntilChanged()
+
+    // Returns true when the previous run of the service ended without a clean stop
+    // A reboot or an app update is a normal reason for that so those are not counted
+    suspend fun onServiceStarted(bootCount: Int, buildTime: Long, now: Long): Boolean {
+        var died = false
+        dataStore.edit { prefs ->
+            val wasRunning = prefs[Keys.SVC_RUNNING] == true
+            val sameBoot = prefs[Keys.SVC_BOOT] == bootCount
+            val sameBuild = prefs[Keys.SVC_BUILD] == buildTime
+            if (wasRunning && sameBoot && sameBuild) {
+                died = true
+                val start = prefs[Keys.KILL_WINDOW_START] ?: 0L
+                val inWindow = start > 0L && now - start <= Constants.KILL_WINDOW_MILLIS
+                prefs[Keys.KILL_COUNT] = if (inWindow) (prefs[Keys.KILL_COUNT] ?: 0) + 1 else 1
+                if (!inWindow) prefs[Keys.KILL_WINDOW_START] = now
+                prefs[Keys.KILL_LAST] = now
+            }
+            prefs[Keys.SVC_RUNNING] = true
+            prefs[Keys.SVC_BOOT] = bootCount
+            prefs[Keys.SVC_BUILD] = buildTime
+        }
+        return died
+    }
+
+    suspend fun onServiceStopped() {
+        dataStore.edit { it[Keys.SVC_RUNNING] = false }
+    }
+
+    suspend fun snoozeNudge(untilMillis: Long) {
+        dataStore.edit { it[Keys.NUDGE_SNOOZE_UNTIL] = untilMillis }
+    }
+
+    suspend fun hideNudge() {
+        dataStore.edit { it[Keys.NUDGE_HIDDEN] = true }
+    }
+
+    // Called when the user says the phone is set up so old stops no longer count
+    suspend fun resetServiceHealth() {
+        dataStore.edit { prefs ->
+            prefs[Keys.KILL_COUNT] = 0
+            prefs[Keys.KILL_WINDOW_START] = 0L
+            prefs[Keys.NUDGE_HIDDEN] = true
+            prefs.remove(Keys.NUDGE_SNOOZE_UNTIL)
         }
     }
 
@@ -98,6 +158,15 @@ class StridePreferences @Inject constructor(
 
     suspend fun setGoalNotifiedDate(date: String) {
         dataStore.edit { it[Keys.GOAL_NOTIFIED_DATE] = date }
+    }
+
+    // Day whose streak celebration was already shown
+    val streakCelebratedDate: Flow<String?> = safeData
+        .map { it[Keys.STREAK_CELEBRATED_DATE] }
+        .distinctUntilChanged()
+
+    suspend fun setStreakCelebratedDate(date: String) {
+        dataStore.edit { it[Keys.STREAK_CELEBRATED_DATE] = date }
     }
 
     suspend fun currentStepState(): StepState? = safeData.first().toStepState()
@@ -116,8 +185,21 @@ class StridePreferences @Inject constructor(
         return checkNotNull(result)
     }
 
+    private fun Preferences.toServiceHealth(): ServiceHealth = ServiceHealth(
+        killCount = this[Keys.KILL_COUNT] ?: 0,
+        killWindowStart = this[Keys.KILL_WINDOW_START] ?: 0L,
+        lastKillAt = this[Keys.KILL_LAST] ?: 0L,
+        snoozeUntil = this[Keys.NUDGE_SNOOZE_UNTIL] ?: 0L,
+        hidden = this[Keys.NUDGE_HIDDEN] ?: false
+    )
+
     private fun Preferences.toSettings(): AppSettings {
         val defaults = AppSettings()
+        // Users from older versions already have a profile so they skip the welcome flow
+        val existingUser = this[Keys.NAME] != null ||
+            this[Keys.GOAL] != null ||
+            this[Keys.HEIGHT_CM] != null ||
+            this[Keys.STATE_DATE] != null
         return AppSettings(
             displayName = this[Keys.NAME] ?: defaults.displayName,
             goal = this[Keys.GOAL] ?: Constants.DEFAULT_GOAL,
@@ -135,7 +217,8 @@ class StridePreferences @Inject constructor(
             keepScreenOn = this[Keys.KEEP_SCREEN_ON] ?: defaults.keepScreenOn,
             mapStyle = enumOrDefault(this[Keys.MAP_STYLE], defaults.mapStyle),
             darkMap = this[Keys.DARK_MAP] ?: defaults.darkMap,
-            goalAlert = this[Keys.GOAL_ALERT] ?: defaults.goalAlert
+            goalAlert = this[Keys.GOAL_ALERT] ?: defaults.goalAlert,
+            onboardingDone = this[Keys.ONBOARDED] ?: existingUser
         )
     }
 

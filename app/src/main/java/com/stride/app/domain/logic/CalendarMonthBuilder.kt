@@ -45,7 +45,7 @@ class CalendarMonthBuilder @Inject constructor(
         val days = mutableListOf<CalendarDay>()
         for (day in 1..lengths[month - 1]) {
             val date = converter.toAd(BsDate(year, month, day)) ?: return null
-            days += day(date, day, date.dayOfMonth, stepsByDate, today, defaultGoal)
+            days += day(date, day, stepsByDate, today, defaultGoal)
         }
 
         val key = year * 100 + month
@@ -73,7 +73,7 @@ class CalendarMonthBuilder @Inject constructor(
 
         val days = (1..yearMonth.lengthOfMonth()).map { dayNumber ->
             val date = yearMonth.atDay(dayNumber)
-            day(date, dayNumber, converter.toBs(date)?.day, stepsByDate, today, defaultGoal)
+            day(date, dayNumber, stepsByDate, today, defaultGoal)
         }
         return CalendarMonth(
             mode = CalendarMode.AD,
@@ -89,7 +89,6 @@ class CalendarMonthBuilder @Inject constructor(
     private fun day(
         date: LocalDate,
         day: Int,
-        otherDay: Int?,
         stepsByDate: Map<LocalDate, DailySteps>,
         today: LocalDate,
         defaultGoal: Int
@@ -98,7 +97,6 @@ class CalendarMonthBuilder @Inject constructor(
         return CalendarDay(
             date = date,
             day = day,
-            otherDay = otherDay,
             steps = row?.steps ?: 0,
             goal = row?.goal ?: defaultGoal,
             isToday = date == today,

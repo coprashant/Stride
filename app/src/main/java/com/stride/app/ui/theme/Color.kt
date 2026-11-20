@@ -2,17 +2,24 @@ package com.stride.app.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Teal10 = Color(0xFF00201A)
-val Teal20 = Color(0xFF00382F)
-val Teal30 = Color(0xFF005144)
-val Teal40 = Color(0xFF1B6B5A)
-val Teal80 = Color(0xFF7DD8C2)
-val Teal90 = Color(0xFFA0F4DD)
+// Core neutral tokens for a crisp step and movement UI
+val LightCanvas = Color(0xFFF7F8F7)
+val LightSurface = Color(0xFFFFFFFF)
+val LightSubtleSurface = Color(0xFFF1F3F2)
+val LightInk = Color(0xFF121615)
+val LightMutedInk = Color(0xFF49524F)
+val LightOutline = Color(0xFF757F7B)
+val LightHairline = Color(0xFFE2E6E4)
 
-val Amber40 = Color(0xFF8A5100)
-val Amber80 = Color(0xFFFFB86B)
-val Amber90 = Color(0xFFFFDDB9)
+val DarkCanvas = Color(0xFF0E1211)
+val DarkSurface = Color(0xFF151A19)
+val DarkElevatedSurface = Color(0xFF1C2220)
+val DarkInk = Color(0xFFEDF1EF)
+val DarkMutedInk = Color(0xFFA2ACA8)
+val DarkOutline = Color(0xFF6B7571)
+val DarkHairline = Color(0xFF28302D)
 
-val Neutral10 = Color(0xFF191C1B)
-val Neutral90 = Color(0xFFE0E3E1)
-val Neutral99 = Color(0xFFFBFDFA)
+// Athletic accent anchors
+val StepTeal = Color(0xFF0F766E)
+val StepAmber = Color(0xFFB45309)
+val StepCoral = Color(0xFFBE123C)

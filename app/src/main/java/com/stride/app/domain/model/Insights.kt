@@ -2,7 +2,17 @@ package com.stride.app.domain.model
 
 import java.time.LocalDate
 
-data class StreakInfo(val current: Int, val best: Int)
+// One day of the week strip on the streak card
+data class StreakDay(val date: LocalDate, val met: Boolean)
+
+data class StreakInfo(
+    val current: Int,
+    val best: Int,
+    // True when the goal of today is already reached
+    val todayDone: Boolean = false,
+    // Last seven days ending today
+    val week: List<StreakDay> = emptyList()
+)
 
 enum class StatsPeriod { WEEK, MONTH, YEAR }
 
@@ -55,7 +65,6 @@ enum class CalendarMode { BS, AD }
 data class CalendarDay(
     val date: LocalDate,
     val day: Int,
-    val otherDay: Int?,
     val steps: Int,
     val goal: Int,
     val isToday: Boolean,

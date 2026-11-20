@@ -24,12 +24,9 @@
     <string name="unit_kcal">kcal</string>
     <string name="date_ad">AD</string>
     <string name="date_bs">BS</string>
-    <string name="date_bs_unavailable">BS date unavailable</string>
     <string name="weekly_title">Last 7 days</string>
-    <string name="weekly_hint">Dashed line marks your goal. Day numbers show your primary calendar first.</string>
+    <string name="weekly_hint">Dashed line marks your goal. Tap a day to see its details.</string>
 
-    <string name="streak_title">Daily goal streak</string>
-    <string name="streak_current">Current streak</string>
     <string name="streak_best">Best streak</string>
     <string name="streak_days">%1$s days</string>
     <string name="streak_hint">Reach your step goal every day to keep the streak alive.</string>

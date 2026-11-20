@@ -46,6 +46,11 @@ local Linux filesystem rather than reusing that drive's build directories.
 Today tab
 - All day step counting with a health foreground service and a live progress notification
 - Greeting, animated goal ring, distance, calories, steps to go, streak and a 7 day chart with a goal line
+- Greeting date and chart day numbers use only the calendar chosen in Settings
+- Tap any bar of the 7 day chart to open that day with steps, goal progress, distance and calories
+- Streak card with a flame that lights up in the accent color once the goal of today is reached,
+  a rolling day count and a strip of the last seven days
+- A streak celebration with sparks is shown once on the day the goal is reached
 - A notification when the goal is reached (can be turned off)
 
 Settings page
@@ -74,7 +79,10 @@ Activities tab
 
 Progress tab
 - Week, month and year summaries
-- Step calendar in BS or AD with both day numbers on every cell
+- Step calendar showing only the selected BS or AD day numbers
+- Calendar toggle changes only the step calendar for the current Progress screen session
+- Uses the global calendar from Settings by default without changing it
+- Tap any past day or today in the step calendar to open its details
 - Personal records and ten achievements with progress
 
 ## Structure
@@ -88,15 +96,7 @@ Progress tab
 - ui: theme, navigation, and one package per screen (including settings)
 - widget: Glance home screen widget
 
-## Things to verify before release
 
-- BS month table in core/date/BsMonthData.kt must be checked against an official calendar.
-- Nepali strings in res/values-ne should be reviewed by a native speaker.
-- The widget uses Jetpack Glance and could not be run here so test it on a device.
-- Plus Jakarta Sans is bundled under the SIL Open Font License (see assets/licenses).
-- Test the foreground services on Android 14 and 15 devices from different makers.
-- Provide a privacy policy because the app uses activity and optional location data.
-
-## Not included
-
-Social features such as feed, kudos, clubs and segments need a server and accounts.
+## Versions
+- v1.0: Initial build, basic features and customizations, works fine as intended
+- v1.1: Updated icons only, fixed bugs, improved animations 

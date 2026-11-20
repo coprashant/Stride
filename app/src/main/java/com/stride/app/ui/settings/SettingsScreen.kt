@@ -1,9 +1,9 @@
 package com.stride.app.ui.settings
 
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,10 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DarkMode
@@ -26,11 +29,14 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,7 +47,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -62,18 +70,22 @@ import com.stride.app.ui.common.StrideTopBar
 import com.stride.app.ui.format.Formatters
 import com.stride.app.ui.format.icon
 import com.stride.app.ui.format.labelRes
+import com.stride.app.ui.onboarding.BodySummary
 import com.stride.app.ui.theme.Palette
 import java.time.DayOfWeek
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onOpenKeepRunning: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val loaded by viewModel.settings.collectAsStateWithLifecycle()
     var showReset by rememberSaveable { mutableStateOf(false) }
-    val isNepali = AppCompatDelegate.getApplicationLocales().toLanguageTags().startsWith("ne")
+    // Active locale check including system default language
+    val isNepali = LocalConfiguration.current.locales[0].language == "ne"
     val dynamicSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
 
     Scaffold(
@@ -93,13 +105,18 @@ fun SettingsScreen(
             )
         }
     ) { padding ->
+        // Wait for persisted settings before initializing fields
+        val settings = loaded ?: return@Scaffold
+        val imperial = settings.units == UnitSystem.IMPERIAL
+        val actionShape = RoundedCornerShape(14.dp)
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Appear(index = 0) {
                 SettingsSection(stringResource(R.string.settings_section_profile), Icons.Filled.Person) {
@@ -109,7 +126,12 @@ fun SettingsScreen(
                     )
                     SliderRow(
                         title = stringResource(R.string.settings_goal),
-                        valueText = { stringResource(R.string.settings_goal_value, Formatters.groupedNumber(it.toLong())) },
+                        valueText = {
+                            stringResource(
+                                R.string.settings_goal_value,
+                                Formatters.groupedNumber(it.toLong())
+                            )
+                        },
                         value = settings.goal,
                         range = 2_000..30_000,
                         step = 500,
@@ -117,7 +139,18 @@ fun SettingsScreen(
                     )
                     SliderRow(
                         title = stringResource(R.string.settings_height),
-                        valueText = { stringResource(R.string.settings_height_value, Formatters.number(it)) },
+                        valueText = { cm ->
+                            if (imperial) {
+                                val inches = (cm / 2.54).roundToInt()
+                                stringResource(
+                                    R.string.profile_height_imperial,
+                                    Formatters.number(inches / 12),
+                                    Formatters.number(inches % 12)
+                                )
+                            } else {
+                                stringResource(R.string.settings_height_value, Formatters.number(cm))
+                            }
+                        },
                         value = settings.heightCm,
                         range = Constants.MIN_HEIGHT_CM..Constants.MAX_HEIGHT_CM,
                         step = 1,
@@ -125,11 +158,25 @@ fun SettingsScreen(
                     )
                     SliderRow(
                         title = stringResource(R.string.settings_weight),
-                        valueText = { stringResource(R.string.settings_weight_value, Formatters.number(it)) },
+                        valueText = { kg ->
+                            if (imperial) {
+                                stringResource(
+                                    R.string.profile_weight_lb,
+                                    Formatters.number((kg * 2.2046226).roundToInt())
+                                )
+                            } else {
+                                stringResource(R.string.settings_weight_value, Formatters.number(kg))
+                            }
+                        },
                         value = settings.weightKg,
-                        range = 30..150,
+                        range = 30..200,
                         step = 1,
                         onSave = { value -> viewModel.update { it.copy(weightKg = value) } }
+                    )
+                    BodySummary(
+                        heightCm = settings.heightCm,
+                        weightKg = settings.weightKg,
+                        units = settings.units
                     )
                 }
             }
@@ -158,7 +205,7 @@ fun SettingsScreen(
                     SettingLabel(stringResource(R.string.settings_accent))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         AccentColor.entries.forEach { accent ->
                             SwatchChoice(
@@ -276,6 +323,27 @@ fun SettingsScreen(
             }
 
             Appear(index = 5) {
+                SettingsSection(stringResource(R.string.keep_settings_section), Icons.Filled.BatteryChargingFull) {
+                    Text(
+                        text = stringResource(R.string.keep_settings_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = onOpenKeepRunning,
+                        shape = actionShape,
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.keep_title),
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+                        )
+                    }
+                }
+            }
+
+            Appear(index = 6) {
                 SettingsSection(stringResource(R.string.settings_language), Icons.Filled.Translate) {
                     ChoiceChips(
                         options = listOf(
@@ -284,19 +352,18 @@ fun SettingsScreen(
                         ),
                         selected = if (isNepali) "ne" else "en",
                         onSelect = { tag ->
-                            // The activity restarts by itself after the locale changes
                             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
                         }
                     )
                 }
             }
 
-            Appear(index = 6) {
+            Appear(index = 7) {
                 SettingsSection(stringResource(R.string.settings_section_about), Icons.Filled.Info) {
                     Text(
                         text = stringResource(R.string.app_name) + "  " +
-                            stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-                        style = MaterialTheme.typography.titleSmall
+                                stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
                     )
                     Text(
                         text = stringResource(R.string.settings_privacy),
@@ -304,7 +371,30 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedButton(
+                        onClick = viewModel::replayIntro,
+                        shape = actionShape,
+                        border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
+                            brush = androidx.compose.ui.graphics.SolidColor(
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                            )
+                        ),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(text = stringResource(R.string.settings_replay_intro))
+                    }
+                    OutlinedButton(
                         onClick = { showReset = true },
+                        shape = actionShape,
+                        border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
+                            brush = androidx.compose.ui.graphics.SolidColor(
+                                MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                            )
+                        ),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            contentColor = MaterialTheme.colorScheme.error
+                        ),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(text = stringResource(R.string.settings_reset))
@@ -312,13 +402,19 @@ fun SettingsScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.navigationBarsPadding().height(24.dp))
+            // Creator card anchored at the bottom of settings
+            Appear(index = 8) {
+                CreatorCreditCard()
+            }
+
+            Spacer(modifier = Modifier.navigationBarsPadding().height(28.dp))
         }
     }
 
     if (showReset) {
         AlertDialog(
             onDismissRequest = { showReset = false },
+            shape = RoundedCornerShape(22.dp),
             title = { Text(text = stringResource(R.string.settings_reset_title)) },
             text = { Text(text = stringResource(R.string.settings_reset_body)) },
             confirmButton = {
@@ -347,7 +443,6 @@ private fun accentLabel(accent: AccentColor): Int = when (accent) {
     AccentColor.GREEN -> R.string.accent_green
 }
 
-// The name is saved shortly after typing stops so each key press does not write to disk
 @Composable
 private fun NameField(initial: String, onSave: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf(initial) }
@@ -363,6 +458,11 @@ private fun NameField(initial: String, onSave: (String) -> Unit) {
         label = { Text(text = stringResource(R.string.settings_name)) },
         supportingText = { Text(text = stringResource(R.string.settings_name_hint)) },
         singleLine = true,
+        shape = RoundedCornerShape(14.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+            focusedBorderColor = MaterialTheme.colorScheme.primary
+        ),
         modifier = Modifier.fillMaxWidth()
     )
 }

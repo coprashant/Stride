@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+          xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Step counting permission and it is a runtime permission on Android 10 and above -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
@@ -20,68 +20,76 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
+    <!-- Lets the helper page ask to run in the background -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Saving share cards to the gallery on Android 9 and older -->
+    <uses-permission
+            android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+            android:maxSdkVersion="28" />
+
     <!-- Map tiles are downloaded from the internet -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Hardware is optional so the app can show a clear message on devices without a sensor -->
     <uses-feature
-        android:name="android.hardware.sensor.stepcounter"
-        android:required="false" />
+            android:name="android.hardware.sensor.stepcounter"
+            android:required="false" />
     <uses-feature
-        android:name="android.hardware.location.gps"
-        android:required="false" />
+            android:name="android.hardware.location.gps"
+            android:required="false" />
 
     <application
-        android:name=".StrideApplication"
-        android:allowBackup="false"
-        android:fullBackupContent="false"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:localeConfig="@xml/locales_config"
-        android:roundIcon="@mipmap/ic_launcher_round"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.Stride"
-        tools:targetApi="35">
+            android:name=".StrideApplication"
+            android:allowBackup="false"
+            android:fullBackupContent="false"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:localeConfig="@xml/locales_config"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:supportsRtl="true"
+            android:theme="@style/Theme.Stride"
+            tools:targetApi="35">
 
         <!-- Disable default WorkManager startup so Hilt can supply its own worker factory -->
         <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            android:exported="false"
-            tools:node="merge">
+                android:name="androidx.startup.InitializationProvider"
+                android:authorities="${applicationId}.androidx-startup"
+                android:exported="false"
+                tools:node="merge">
             <meta-data
-                android:name="androidx.work.WorkManagerInitializer"
-                android:value="androidx.startup"
-                tools:node="remove" />
+                    android:name="androidx.work.WorkManagerInitializer"
+                    android:value="androidx.startup"
+                    tools:node="remove" />
         </provider>
 
-        <!-- Share GPX files through a content uri -->
+        <!-- Share GPX files and share cards through a content uri -->
         <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.fileprovider"
-            android:exported="false"
-            android:grantUriPermissions="true">
+                android:name="androidx.core.content.FileProvider"
+                android:authorities="${applicationId}.fileprovider"
+                android:exported="false"
+                android:grantUriPermissions="true">
             <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
+                    android:name="android.support.FILE_PROVIDER_PATHS"
+                    android:resource="@xml/file_paths" />
         </provider>
 
         <!-- Lets the app language choice survive restarts on Android 12 and below -->
         <service
-            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
-            android:enabled="false"
-            android:exported="false">
+                android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+                android:enabled="false"
+                android:exported="false">
             <meta-data
-                android:name="autoStoreLocales"
-                android:value="true" />
+                    android:name="autoStoreLocales"
+                    android:value="true" />
         </service>
 
         <activity
-            android:name=".MainActivity"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:theme="@style/Theme.Stride">
+                android:name=".MainActivity"
+                android:exported="true"
+                android:launchMode="singleTop"
+                android:theme="@style/Theme.Stride">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -90,35 +98,35 @@
 
         <!-- Home screen widget that reads saved data so it works offline -->
         <receiver
-            android:name=".widget.StrideWidgetReceiver"
-            android:exported="true"
-            android:label="@string/widget_name">
+                android:name=".widget.StrideWidgetReceiver"
+                android:exported="true"
+                android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/stride_widget_info" />
+                    android:name="android.appwidget.provider"
+                    android:resource="@xml/stride_widget_info" />
         </receiver>
 
         <!-- All day step tracking service -->
         <service
-            android:name=".service.StepTrackingService"
-            android:exported="false"
-            android:foregroundServiceType="health" />
+                android:name=".service.StepTrackingService"
+                android:exported="false"
+                android:foregroundServiceType="health" />
 
         <!-- Optional walk route service and it starts only when location permission is granted -->
         <service
-            android:name=".service.RouteTrackingService"
-            android:exported="false"
-            android:foregroundServiceType="location" />
+                android:name=".service.RouteTrackingService"
+                android:exported="false"
+                android:foregroundServiceType="location" />
 
         <!-- Restarts tracking after boot and app update and also reacts to date and timezone change -->
         <receiver
-            android:name=".receiver.BootReceiver"
-            android:enabled="true"
-            android:exported="true"
-            android:directBootAware="false">
+                android:name=".receiver.BootReceiver"
+                android:enabled="true"
+                android:exported="true"
+                android:directBootAware="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />

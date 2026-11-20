@@ -51,11 +51,22 @@ object Formatters {
         if (units == UnitSystem.METRIC) 1000.0 else METERS_PER_MILE
 
     // Whole number without grouping so day and year numbers use local digits
-    fun number(value: Int): String {
-        val format = NumberFormat.getIntegerInstance(Locale.getDefault())
-        format.isGroupingUsed = false
-        return format.format(value)
+    fun number(value: Int): String = formats().plain.format(value.toLong())
+
+    fun groupedNumber(value: Long): String = formats().grouped.format(value)
+
+    // Number formats are costly to build so each thread keeps one pair per locale
+    private class Formats(val locale: Locale) {
+        val plain: NumberFormat = NumberFormat.getIntegerInstance(locale).apply { isGroupingUsed = false }
+        val grouped: NumberFormat = NumberFormat.getIntegerInstance(locale)
     }
 
-    fun groupedNumber(value: Long): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
+    private val cache = ThreadLocal<Formats>()
+
+    private fun formats(): Formats {
+        val locale = Locale.getDefault()
+        val cached = cache.get()
+        if (cached != null && cached.locale == locale) return cached
+        return Formats(locale).also { cache.set(it) }
+    }
 }

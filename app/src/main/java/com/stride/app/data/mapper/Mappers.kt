@@ -8,10 +8,9 @@ import com.stride.app.domain.model.Activity
 import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.DailySteps
 import com.stride.app.domain.model.RoutePoint
-import java.time.LocalDate
 
 fun DailyStepEntity.toDomain(converter: BsDateConverter): DailySteps = DailySteps(
-    date = converter.toDualDate(LocalDate.parse(adDate)),
+    date = converter.fromAdText(adDate),
     steps = steps,
     goal = goal
 )
@@ -29,7 +28,7 @@ fun ActivityEntity.toDomain(converter: BsDateConverter): Activity = Activity(
     elevationGainMeters = elevationGainMeters,
     maxSpeedMps = maxSpeedMps,
     caloriesKcal = caloriesKcal,
-    date = converter.toDualDate(LocalDate.parse(adDate))
+    date = converter.fromAdText(adDate)
 )
 
 fun RoutePointEntity.toDomain(): RoutePoint = RoutePoint(

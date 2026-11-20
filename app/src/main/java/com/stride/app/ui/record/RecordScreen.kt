@@ -105,7 +105,6 @@ fun RecordScreen(
     val tooShortMessage = stringResource(R.string.record_too_short)
     val startFailedMessage = stringResource(R.string.record_start_failed)
 
-    // The screen stays awake during a recording when the setting is on
     val keepAwake = state.isRecording && settings.keepScreenOn
     DisposableEffect(keepAwake) {
         view.keepScreenOn = keepAwake
@@ -122,7 +121,6 @@ fun RecordScreen(
         }
     }
 
-    // Start recording after the location dialog returns with a grant
     LaunchedEffect(permissions.location.resultCount) {
         if (pendingStart) {
             pendingStart = false
@@ -141,7 +139,7 @@ fun RecordScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Appear(index = 0) {
@@ -150,7 +148,7 @@ fun RecordScreen(
                         points = state.points,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(300.dp)
+                            .height(280.dp)
                             .clip(MaterialTheme.shapes.large)
                     )
                     MapAttribution()
@@ -161,7 +159,7 @@ fun RecordScreen(
                 targetState = state.isRecording,
                 transitionSpec = {
                     (fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 10 }) togetherWith
-                        (fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 10 })
+                            (fadeOut(tween(150)) + slideOutVertically(tween(150)) { -it / 10 })
                 },
                 label = "recordPanel"
             ) { recording ->
@@ -271,7 +269,7 @@ private fun IdlePanel(
             shape = MaterialTheme.shapes.large,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(60.dp)
+                .height(58.dp)
         ) {
             Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null)
             Text(
@@ -403,7 +401,7 @@ private fun RecordingPanel(
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .weight(1f)
-                        .height(60.dp)
+                        .height(58.dp)
                 ) {
                     Icon(imageVector = Icons.Filled.PlayArrow, contentDescription = null)
                     Text(
@@ -417,7 +415,7 @@ private fun RecordingPanel(
                     shape = MaterialTheme.shapes.large,
                     modifier = Modifier
                         .weight(1f)
-                        .height(60.dp)
+                        .height(58.dp)
                 ) {
                     Icon(imageVector = Icons.Filled.Pause, contentDescription = null)
                     Text(
@@ -432,7 +430,7 @@ private fun RecordingPanel(
                 colors = ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError),
                 modifier = Modifier
                     .weight(1f)
-                    .height(60.dp)
+                    .height(58.dp)
             ) {
                 Icon(imageVector = Icons.Filled.Stop, contentDescription = null)
                 Text(
@@ -444,7 +442,6 @@ private fun RecordingPanel(
     }
 }
 
-// A small dot that pulses while the recording is running
 @Composable
 private fun PulseDot(active: Boolean) {
     val transition = rememberInfiniteTransition(label = "recordDot")

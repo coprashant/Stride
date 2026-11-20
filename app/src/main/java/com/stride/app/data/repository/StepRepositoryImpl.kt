@@ -17,8 +17,10 @@ import kotlin.math.max
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -65,11 +67,15 @@ class StepRepositoryImpl @Inject constructor(
                     )
                 }
             }
-        }
+        }.flowOn(dispatchers.default)
     }
 
+    // Rows are mapped away from the main thread and only the newest list is kept
     override fun observeHistory(): Flow<List<DailySteps>> {
-        return dao.observeAll().map { rows -> rows.map { it.toDomain(bsConverter) } }
+        return dao.observeAll()
+            .map { rows -> rows.map { it.toDomain(bsConverter) } }
+            .conflate()
+            .flowOn(dispatchers.default)
     }
 
     override suspend fun recordSensorReading(rawCounter: Long) {

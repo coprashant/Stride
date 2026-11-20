@@ -1,6 +1,7 @@
 package com.stride.app.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.tween
@@ -44,9 +45,12 @@ import com.stride.app.ui.format.LocalAppSettings
 import com.stride.app.ui.format.LocalCalendarMode
 import com.stride.app.ui.format.LocalIsDark
 import com.stride.app.ui.format.LocalUnitSystem
+import com.stride.app.ui.keeprunning.KeepRunningScreen
+import com.stride.app.ui.onboarding.OnboardingScreen
 import com.stride.app.ui.progress.ProgressScreen
 import com.stride.app.ui.record.RecordScreen
 import com.stride.app.ui.settings.SettingsScreen
+import com.stride.app.ui.share.ShareCardScreen
 
 private const val ROUTE_TODAY = "today"
 private const val ROUTE_RECORD = "record"
@@ -54,8 +58,12 @@ private const val ROUTE_ACTIVITIES = "activities"
 private const val ROUTE_PROGRESS = "progress"
 private const val ROUTE_DETAIL = "activity/{id}"
 private const val ROUTE_SETTINGS = "settings"
+private const val ROUTE_SHARE_CARD = "activity/{id}/card"
+private const val ROUTE_KEEP_RUNNING = "keep_running"
 
 private fun detailRoute(id: Long) = "activity/$id"
+
+private fun shareCardRoute(id: Long) = "activity/$id/card"
 
 private data class BottomItem(
     val route: String,
@@ -79,12 +87,7 @@ fun StrideApp(
     darkTheme: Boolean,
     bsAvailable: Boolean
 ) {
-    val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = bottomItems.any { it.route == currentRoute }
-
-    // The primary calendar falls back to AD when BS dates are not available
+    // The calendar falls back to AD when BS dates are not available
     val calendarMode = if (settings.calendarMode == CalendarMode.BS && bsAvailable) CalendarMode.BS else CalendarMode.AD
 
     CompositionLocalProvider(
@@ -93,6 +96,21 @@ fun StrideApp(
         LocalCalendarMode provides calendarMode,
         LocalIsDark provides darkTheme
     ) {
+        // New users see the welcome flow first
+        Crossfade(targetState = settings.onboardingDone, animationSpec = tween(350), label = "onboardingGate") { done ->
+            if (done) MainContent() else OnboardingScreen()
+        }
+    }
+}
+
+@Composable
+private fun MainContent() {
+    val navController = rememberNavController()
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = backStackEntry?.destination?.route
+    val showBottomBar = bottomItems.any { it.route == currentRoute }
+
+    run {
         Scaffold(
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = NoInsets,
@@ -138,7 +156,10 @@ fun StrideApp(
                 popExitTransition = { fadeOut(tween(120)) }
             ) {
                 composable(ROUTE_TODAY) {
-                    DashboardScreen(onOpenSettings = { navController.navigate(ROUTE_SETTINGS) })
+                    DashboardScreen(
+                        onOpenSettings = { navController.navigate(ROUTE_SETTINGS) },
+                        onOpenKeepRunning = { navController.navigate(ROUTE_KEEP_RUNNING) }
+                    )
                 }
                 composable(ROUTE_RECORD) {
                     RecordScreen(onActivitySaved = { id -> navController.navigate(detailRoute(id)) })
@@ -153,14 +174,35 @@ fun StrideApp(
                     enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
                     popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
                 ) {
-                    ActivityDetailScreen(onBack = { navController.popBackStack() })
+                    ActivityDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenShareCard = { id -> navController.navigate(shareCardRoute(id)) }
+                    )
                 }
                 composable(
                     route = ROUTE_SETTINGS,
                     enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
                     popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
                 ) {
-                    SettingsScreen(onBack = { navController.popBackStack() })
+                    SettingsScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpenKeepRunning = { navController.navigate(ROUTE_KEEP_RUNNING) }
+                    )
+                }
+                composable(
+                    route = ROUTE_SHARE_CARD,
+                    arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                    enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
+                    popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
+                ) {
+                    ShareCardScreen(onBack = { navController.popBackStack() })
+                }
+                composable(
+                    route = ROUTE_KEEP_RUNNING,
+                    enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
+                    popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
+                ) {
+                    KeepRunningScreen(onBack = { navController.popBackStack() })
                 }
             }
         }

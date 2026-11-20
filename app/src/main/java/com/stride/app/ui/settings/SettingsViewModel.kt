@@ -22,10 +22,11 @@ class SettingsViewModel @Inject constructor(
     dateProvider: AdDateProvider
 ) : ViewModel() {
 
-    val settings: StateFlow<AppSettings> = settingsRepository.settings.stateIn(
+    // Null until the saved values are read so fields never start from fake defaults
+    val settings: StateFlow<AppSettings?> = settingsRepository.settings.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = AppSettings()
+        initialValue = null
     )
 
     val bsAvailable: Boolean = converter.toBs(dateProvider.today()) != null
@@ -35,6 +36,11 @@ class SettingsViewModel @Inject constructor(
             settingsRepository.update(transform)
             widgetUpdater.refresh(force = true)
         }
+    }
+
+    // Shows the welcome flow again and the saved profile is used as the start values
+    fun replayIntro() {
+        update { it.copy(onboardingDone = false) }
     }
 
     // Appearance and calendar and recording options go back to defaults while the profile is kept

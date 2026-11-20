@@ -18,6 +18,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -38,7 +39,9 @@ class ActivityRepositoryImpl @Inject constructor(
         dao.observeActive().map { it?.toDomain(bsConverter) }
 
     override fun observeFinished(): Flow<List<Activity>> =
-        dao.observeFinished().map { list -> list.map { it.toDomain(bsConverter) } }
+        dao.observeFinished()
+            .map { list -> list.map { it.toDomain(bsConverter) } }
+            .flowOn(dispatchers.default)
 
     override fun observeActivity(id: Long): Flow<Activity?> =
         dao.observe(id).map { it?.toDomain(bsConverter) }

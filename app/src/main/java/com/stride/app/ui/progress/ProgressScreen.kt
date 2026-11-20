@@ -17,15 +17,25 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stride.app.R
+import com.stride.app.domain.model.BsDate
+import com.stride.app.domain.model.CalendarDay
+import com.stride.app.domain.model.CalendarMode
+import com.stride.app.domain.model.CalendarMonth
+import com.stride.app.domain.model.DualDate
 import com.stride.app.domain.model.PersonalRecords
 import com.stride.app.domain.model.StatsPeriod
 import com.stride.app.ui.common.Appear
+import com.stride.app.ui.common.DayDetail
+import com.stride.app.ui.common.DayDetailSheet
 import com.stride.app.ui.common.NoInsets
 import com.stride.app.ui.common.StatTile
 import com.stride.app.ui.common.StreakCard
@@ -37,6 +47,7 @@ import com.stride.app.ui.format.LocalUnitSystem
 import com.stride.app.ui.format.distanceUnitLabel
 import com.stride.app.ui.format.elevationUnitLabel
 import com.stride.app.ui.format.paceUnitLabel
+import com.stride.app.ui.format.primaryLong
 import com.stride.app.ui.format.primaryMedium
 import com.stride.app.ui.format.speedUnitLabel
 import java.util.Locale
@@ -44,6 +55,8 @@ import java.util.Locale
 @Composable
 fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Saved as a day count so the open sheet survives rotation
+    var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -55,7 +68,7 @@ fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Appear(index = 0) { StreakCard(streak = state.streak) }
@@ -72,7 +85,8 @@ fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
                     bsAvailable = state.bsAvailable,
                     onModeChange = viewModel::setMode,
                     onPrevious = viewModel::previousMonth,
-                    onNext = viewModel::nextMonth
+                    onNext = viewModel::nextMonth,
+                    onDayClick = { day -> selectedDay = day.date.toEpochDay() }
                 )
             }
 
@@ -83,6 +97,28 @@ fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+
+    // The sheet reads the live month so it follows new steps while it is open
+    val month = state.calendar
+    val day = selectedDay?.let { key -> month?.days?.firstOrNull { it.date.toEpochDay() == key } }
+    if (month != null && day != null) {
+        DayDetailSheet(
+            detail = DayDetail(
+                date = day.date,
+                dateText = dayText(month, day, Locale.getDefault()),
+                steps = day.steps,
+                goal = day.goal,
+                isToday = day.isToday
+            ),
+            onDismiss = { selectedDay = null }
+        )
+    }
+}
+
+// Date text in the calendar that the step calendar shows right now
+private fun dayText(month: CalendarMonth, day: CalendarDay, locale: Locale): String {
+    val bs = if (month.mode == CalendarMode.BS) BsDate(month.year, month.month, day.day) else null
+    return DualDate(ad = day.date, bs = bs).primaryLong(month.mode, locale)
 }
 
 @Composable

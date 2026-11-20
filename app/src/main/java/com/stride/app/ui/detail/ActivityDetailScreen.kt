@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -14,10 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -70,6 +73,7 @@ import java.util.Locale
 @Composable
 fun ActivityDetailScreen(
     onBack: () -> Unit,
+    onOpenShareCard: (Long) -> Unit,
     viewModel: ActivityDetailViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -137,6 +141,13 @@ fun ActivityDetailScreen(
                                 }
                             )
                             DropdownMenuItem(
+                                text = { Text(text = stringResource(R.string.share_card_action)) },
+                                onClick = {
+                                    menuOpen = false
+                                    onOpenShareCard(activity.id)
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text(text = stringResource(R.string.action_export_gpx)) },
                                 onClick = {
                                     menuOpen = false
@@ -172,7 +183,7 @@ fun ActivityDetailScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 DateLine(activity)
@@ -186,6 +197,21 @@ fun ActivityDetailScreen(
                         .clip(RoundedCornerShape(20.dp))
                 )
                 MapAttribution()
+
+                FilledTonalButton(
+                    onClick = { onOpenShareCard(activity.id) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Image,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.share_card_action),
+                        modifier = Modifier.padding(start = 8.dp)
+                    )
+                }
 
                 StatsGrid(activity = activity, units = units)
 
@@ -241,14 +267,14 @@ fun ActivityDetailScreen(
 
 private fun shareSummary(context: android.content.Context, activity: Activity, units: UnitSystem): String {
     val distance = Formatters.distanceValue(activity.distanceMeters, units) + " " +
-        context.getString(if (units == UnitSystem.METRIC) R.string.unit_km else R.string.unit_mi)
+            context.getString(if (units == UnitSystem.METRIC) R.string.unit_km else R.string.unit_mi)
     val time = Formatters.duration(activity.movingTimeMillis)
     val pace = if (activity.type.usesPace) {
         Formatters.paceValue(activity.avgPaceSecPerKm, units) + " " +
-            context.getString(if (units == UnitSystem.METRIC) R.string.unit_per_km else R.string.unit_per_mi)
+                context.getString(if (units == UnitSystem.METRIC) R.string.unit_per_km else R.string.unit_per_mi)
     } else {
         Formatters.speedValue(activity.avgSpeedMps, units) + " " +
-            context.getString(if (units == UnitSystem.METRIC) R.string.unit_kmh else R.string.unit_mph)
+                context.getString(if (units == UnitSystem.METRIC) R.string.unit_kmh else R.string.unit_mph)
     }
     return context.getString(R.string.detail_share_text, activity.displayTitle(context), distance, time, pace)
 }

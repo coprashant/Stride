@@ -9,14 +9,14 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// Sends one notification per day when the step goal is reached
+// Notify once daily on goal completion
 @Singleton
 class GoalNotifier @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferences: StridePreferences,
     private val notificationFactory: NotificationFactory
 ) {
-    suspend fun onProgress(today: DailySteps) {
+    suspend fun onProgress(today: DailySteps, streak: Int = 0) {
         if (today.goal <= 0 || today.steps < today.goal) return
         if (!preferences.currentSettings().goalAlert) return
         val dayKey = today.date.adText
@@ -24,6 +24,9 @@ class GoalNotifier @Inject constructor(
         preferences.setGoalNotifiedDate(dayKey)
 
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        manager.notify(Constants.GOAL_NOTIFICATION_ID, notificationFactory.buildGoalNotification(today.steps))
+        manager.notify(
+            Constants.GOAL_NOTIFICATION_ID,
+            notificationFactory.buildGoalNotification(today.steps, streak)
+        )
     }
 }

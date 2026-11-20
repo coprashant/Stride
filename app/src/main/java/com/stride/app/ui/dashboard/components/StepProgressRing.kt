@@ -1,15 +1,16 @@
 package com.stride.app.ui.dashboard.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
@@ -18,46 +19,96 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.stride.app.R
 import com.stride.app.ui.format.Formatters
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.launch
 
 @Composable
 fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
     val safeGoal = goal.coerceAtLeast(1)
-    val target = (steps.toFloat() / safeGoal).coerceIn(0f, 1f)
-    val progress by animateFloatAsState(
-        targetValue = target,
-        animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
-        label = "stepRingProgress"
-    )
-    val shownSteps by animateIntAsState(
-        targetValue = steps,
-        animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing),
-        label = "stepRingNumber"
-    )
-
-    // A slow breathing glow appears once the goal is reached
+    val targetProgress = (steps.toFloat() / safeGoal).coerceIn(0f, 1f)
     val reached = steps >= safeGoal
-    val pulse = rememberInfiniteTransition(label = "goalPulse")
-    val glow by pulse.animateFloat(
-        initialValue = 0.0f,
-        targetValue = if (reached) 0.28f else 0f,
-        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Reverse),
-        label = "goalGlow"
-    )
+
+    // Animates from zero on initial mount then tracks live updates smoothly
+    val animatedProgress = remember { Animatable(0f) }
+    val animatedSteps = remember { Animatable(0f) }
+    val celebrationRipple = remember { Animatable(0f) }
+    var hasMounted by remember { mutableStateOf(false) }
+    var wasReached by remember { mutableStateOf(false) }
+
+    LaunchedEffect(targetProgress, steps) {
+        val duration = if (!hasMounted) 1100 else 450
+        val easing = if (!hasMounted) EaseOutCubic else FastOutSlowInEasing
+        hasMounted = true
+
+        launch {
+            animatedProgress.animateTo(
+                targetValue = targetProgress,
+                animationSpec = tween(durationMillis = duration, easing = easing)
+            )
+        }
+        launch {
+            animatedSteps.animateTo(
+                targetValue = steps.toFloat(),
+                animationSpec = tween(durationMillis = duration, easing = easing)
+            )
+        }
+    }
+
+    LaunchedEffect(reached) {
+        if (reached && !wasReached) {
+            celebrationRipple.snapTo(0f)
+            celebrationRipple.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 900, easing = EaseOutCubic)
+            )
+        }
+        wasReached = reached
+    }
+
+    // Gentle breathing halo active only after daily goal is reached
+    val breathingAlpha: State<Float> = if (reached) {
+        rememberInfiniteTransition(label = "goalPulse").animateFloat(
+            initialValue = 0.06f,
+            targetValue = 0.22f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1900, easing = LinearEasing),
+                repeatMode = RepeatMode.Reverse
+            ),
+            label = "goalGlow"
+        )
+    } else {
+        remember { mutableFloatStateOf(0f) }
+    }
+
+    val progress = animatedProgress.value
+    val shownSteps = animatedSteps.value.roundToInt()
+    val percent = ((steps.toFloat() / safeGoal) * 100f).roundToInt()
 
     val goalText = Formatters.groupedNumber(safeGoal.toLong())
     val description = stringResource(
@@ -66,9 +117,10 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
         goalText
     )
 
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-    val startColor = MaterialTheme.colorScheme.primary
-    val endColor = MaterialTheme.colorScheme.tertiary
+    val colors = MaterialTheme.colorScheme
+    val trackColor = colors.surfaceContainerHighest.copy(alpha = 0.6f)
+    val startColor = colors.primary
+    val endColor = colors.tertiary
 
     Box(
         modifier = modifier
@@ -76,24 +128,42 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(6.dp)) {
-            val strokeWidth = 24.dp.toPx()
+        Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
+            val strokeWidth = 22.dp.toPx()
             val inset = strokeWidth / 2f
-            val arcSize = Size(this.size.width - strokeWidth, this.size.height - strokeWidth)
+            val arcDiameter = size.width - strokeWidth
+            val arcSize = Size(arcDiameter, arcDiameter)
             val topLeft = Offset(inset, inset)
+            val radius = arcDiameter / 2f
+            val center = Offset(size.width / 2f, size.height / 2f)
 
-            if (glow > 0f) {
-                drawArc(
-                    color = endColor.copy(alpha = glow),
-                    startAngle = 0f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = Offset(inset - 6.dp.toPx(), inset - 6.dp.toPx()),
-                    size = Size(arcSize.width + 12.dp.toPx(), arcSize.height + 12.dp.toPx()),
-                    style = Stroke(width = strokeWidth + 12.dp.toPx())
+            // Expanding one-shot celebration ripple when crossing goal
+            val ripple = celebrationRipple.value
+            if (ripple > 0f && ripple < 1f) {
+                val rippleRadius = radius + (18.dp.toPx() * ripple)
+                drawCircle(
+                    color = endColor.copy(alpha = (1f - ripple) * 0.35f),
+                    radius = rippleRadius,
+                    center = center,
+                    style = Stroke(width = 3.dp.toPx() * (1f - ripple * 0.5f))
                 )
             }
 
+            // Soft breathing aura once goal is completed
+            val glowAlpha = breathingAlpha.value
+            if (glowAlpha > 0f) {
+                drawArc(
+                    color = endColor.copy(alpha = glowAlpha),
+                    startAngle = 0f,
+                    sweepAngle = 360f,
+                    useCenter = false,
+                    topLeft = Offset(inset - 5.dp.toPx(), inset - 5.dp.toPx()),
+                    size = Size(arcSize.width + 10.dp.toPx(), arcSize.height + 10.dp.toPx()),
+                    style = Stroke(width = strokeWidth + 8.dp.toPx())
+                )
+            }
+
+            // Base circular track
             drawArc(
                 color = trackColor,
                 startAngle = 0f,
@@ -103,32 +173,74 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
                 size = arcSize,
                 style = Stroke(width = strokeWidth)
             )
+
             if (progress > 0f) {
+                val sweepAngle = 360f * progress
+                val headColor = lerp(startColor, endColor, progress.coerceIn(0f, 1f))
+
+                // Seamless sweep gradient avoids color seam at 12 o clock cap
                 rotate(degrees = -90f) {
                     drawArc(
                         brush = Brush.sweepGradient(
-                            colorStops = arrayOf(0f to startColor, 1f to endColor)
+                            colorStops = arrayOf(
+                                0.0f to startColor,
+                                0.72f to endColor,
+                                1.0f to startColor
+                            )
                         ),
                         startAngle = 0f,
-                        sweepAngle = 360f * progress,
+                        sweepAngle = sweepAngle,
                         useCenter = false,
                         topLeft = topLeft,
                         size = arcSize,
                         style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                     )
                 }
+
+                // Luminous head marker tracking the leading tip of the arc
+                val tipAngleRad = Math.toRadians((sweepAngle - 90f).toDouble())
+                val tipCenter = Offset(
+                    x = center.x + (radius * cos(tipAngleRad)).toFloat(),
+                    y = center.y + (radius * sin(tipAngleRad)).toFloat()
+                )
+                val tipScale = (progress / 0.08f).coerceIn(0f, 1f)
+                if (tipScale > 0f) {
+                    drawCircle(
+                        color = headColor.copy(alpha = 0.28f * tipScale),
+                        radius = 13.dp.toPx() * tipScale,
+                        center = tipCenter
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.92f * tipScale),
+                        radius = 4.5.dp.toPx() * tipScale,
+                        center = tipCenter
+                    )
+                }
             }
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
             Text(
                 text = Formatters.groupedNumber(shownSteps.toLong()),
                 style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = colors.onSurface
             )
             Text(
                 text = stringResource(R.string.ring_goal, goalText),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = colors.onSurfaceVariant
+            )
+            Text(
+                text = Formatters.number(percent) + "%",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum"
+                ),
+                color = if (reached) colors.tertiary else colors.primary,
+                modifier = Modifier.padding(top = 2.dp)
             )
         }
     }

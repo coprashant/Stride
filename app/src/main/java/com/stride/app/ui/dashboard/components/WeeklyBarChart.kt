@@ -3,19 +3,21 @@ package com.stride.app.ui.dashboard.components
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,87 +31,134 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.stride.app.R
 import com.stride.app.domain.model.CalendarMode
 import com.stride.app.domain.model.DailySteps
-import com.stride.app.ui.common.StrideCard
 import com.stride.app.ui.format.Formatters
 import com.stride.app.ui.format.LocalCalendarMode
 import com.stride.app.ui.format.primaryDay
-import com.stride.app.ui.format.secondaryDay
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.max
 
-private val BarAreaHeight = 110.dp
+private val BarAreaHeight = 116.dp
 private val ValueLabelHeight = 18.dp
 
 @Composable
-fun WeeklyBarChart(days: List<DailySteps>, goal: Int, modifier: Modifier = Modifier) {
+fun WeeklyBarChart(
+    days: List<DailySteps>,
+    goal: Int,
+    modifier: Modifier = Modifier,
+    onDayClick: (DailySteps) -> Unit = {}
+) {
     val mode = LocalCalendarMode.current
     val maxValue = max(days.maxOfOrNull { it.steps } ?: 0, goal).coerceAtLeast(1)
-    val goalLineColor = MaterialTheme.colorScheme.tertiary
+    val colors = MaterialTheme.colorScheme
 
-    StrideCard(modifier = modifier.fillMaxWidth()) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
+    ) {
         Column(
             modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = stringResource(R.string.weekly_title),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.onSurface
                 )
                 Text(
                     text = stringResource(R.string.weekly_hint),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = colors.onSurfaceVariant
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(BarAreaHeight + ValueLabelHeight)
-            ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(BarAreaHeight + ValueLabelHeight)
+                ) {
                     val y = size.height - (goal.toFloat() / maxValue) * BarAreaHeight.toPx()
                     drawLine(
-                        color = goalLineColor.copy(alpha = 0.7f),
+                        color = colors.tertiary.copy(alpha = 0.7f),
                         start = Offset(0f, y),
                         end = Offset(size.width, y),
                         strokeWidth = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 12f))
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
                     )
                 }
+                // Tappable daily columns aligned above their day and date labels
                 Row(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     days.forEachIndexed { index, day ->
-                        Bar(
+                        DayColumn(
                             day = day,
                             fraction = day.steps.toFloat() / maxValue,
                             index = index,
                             isToday = index == days.lastIndex,
+                            mode = mode,
+                            onClick = { onDayClick(day) },
                             modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                days.forEach { day ->
-                    DayLabels(day = day, mode = mode, modifier = Modifier.weight(1f))
-                }
-            }
         }
+    }
+}
+
+@Composable
+private fun DayColumn(
+    day: DailySteps,
+    fraction: Float,
+    index: Int,
+    isToday: Boolean,
+    mode: CalendarMode,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val locale = Locale.getDefault()
+    val description = stringResource(
+        R.string.day_detail_a11y,
+        day.date.ad.dayOfWeek.getDisplayName(TextStyle.FULL, locale) + " " +
+                Formatters.number(day.date.primaryDay(mode)),
+        Formatters.groupedNumber(day.steps.toLong())
+    )
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(
+                onClickLabel = stringResource(R.string.day_detail_open),
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics { contentDescription = description }
+            .padding(bottom = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Bar(
+            day = day,
+            fraction = fraction,
+            index = index,
+            isToday = isToday,
+            modifier = Modifier.height(BarAreaHeight + ValueLabelHeight)
+        )
+        DayLabels(day = day, mode = mode, isToday = isToday)
     }
 }
 
@@ -121,7 +170,6 @@ private fun Bar(
     isToday: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // Bars grow from zero one after another the first time they appear
     var started by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { started = true }
 
@@ -133,7 +181,7 @@ private fun Bar(
     }
     val barHeight by animateDpAsState(
         targetValue = targetHeight,
-        animationSpec = tween(durationMillis = 700, delayMillis = index * 70, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 750, delayMillis = index * 55, easing = FastOutSlowInEasing),
         label = "weeklyBarHeight"
     )
 
@@ -141,25 +189,23 @@ private fun Bar(
     val barColor = when {
         day.steps >= day.goal -> colors.tertiary
         isToday -> colors.primary
-        else -> colors.primary.copy(alpha = 0.5f)
+        else -> colors.primary.copy(alpha = 0.42f)
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .semantics(mergeDescendants = true) {},
+        modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Bottom
     ) {
         Text(
             text = compactCount(day.steps),
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
             color = colors.onSurfaceVariant,
             modifier = Modifier.height(ValueLabelHeight)
         )
         Box(
             modifier = Modifier
-                .width(24.dp)
+                .width(22.dp)
                 .height(barHeight)
                 .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 3.dp, bottomEnd = 3.dp))
                 .background(barColor)
@@ -168,23 +214,24 @@ private fun Bar(
 }
 
 @Composable
-private fun DayLabels(day: DailySteps, mode: CalendarMode, modifier: Modifier = Modifier) {
+private fun DayLabels(day: DailySteps, mode: CalendarMode, isToday: Boolean, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val labelColor = if (isToday) colors.primary else colors.onSurface
+    val labelWeight = if (isToday) FontWeight.SemiBold else FontWeight.Normal
+
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = day.date.ad.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurface
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = labelWeight),
+            color = labelColor
         )
         Text(
             text = Formatters.number(day.date.primaryDay(mode)),
-            style = MaterialTheme.typography.labelMedium,
-            color = colors.onSurface
-        )
-        Text(
-            text = day.date.secondaryDay(mode)?.let { Formatters.number(it) } ?: "-",
-            style = MaterialTheme.typography.labelSmall,
-            color = colors.tertiary
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = labelWeight,
+                fontFeatureSettings = "tnum"
+            ),
+            color = labelColor
         )
     }
 }

@@ -4,6 +4,7 @@ import com.stride.app.domain.model.BsDate
 import com.stride.app.domain.model.DualDate
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -50,4 +51,17 @@ class BsDateConverter @Inject constructor() {
     }
 
     fun toDualDate(ad: LocalDate): DualDate = DualDate(ad = ad, bs = toBs(ad))
+
+    private val parsed = ConcurrentHashMap<String, DualDate>()
+
+    // Saved rows repeat the same days so every date text is converted only once
+    fun fromAdText(adText: String): DualDate {
+        parsed[adText]?.let { return it }
+        if (parsed.size >= MAX_CACHED_DATES) parsed.clear()
+        return toDualDate(LocalDate.parse(adText)).also { parsed[adText] = it }
+    }
+
+    private companion object {
+        const val MAX_CACHED_DATES = 8_192
+    }
 }
