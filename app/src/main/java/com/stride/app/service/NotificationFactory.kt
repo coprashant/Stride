@@ -97,7 +97,7 @@ class NotificationFactory @Inject constructor(
         val fullBody = baseBody + streakSuffix
 
         return NotificationCompat.Builder(context, Constants.GOAL_CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_stat_steps)
+            .setSmallIcon(R.drawable.app_icon)
             .setColor(context.getColor(R.color.ic_launcher_background))
             .setSubText(context.getString(R.string.widget_title))
             .setContentTitle(context.getString(R.string.notif_goal_title))
@@ -163,7 +163,7 @@ class NotificationFactory @Inject constructor(
 
     private fun base(channelId: String): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.ic_stat_steps)
+            .setSmallIcon(R.drawable.app_icon)
             .setColor(context.getColor(R.color.ic_launcher_background))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

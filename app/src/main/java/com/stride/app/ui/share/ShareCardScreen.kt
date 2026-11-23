@@ -2,8 +2,11 @@ package com.stride.app.ui.share
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.ActivityNotFoundException
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -28,7 +31,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Straighten
@@ -44,13 +51,17 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,6 +105,7 @@ fun ShareCardScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val options by viewModel.options.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val photo by viewModel.photo.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -104,11 +116,11 @@ fun ShareCardScreen(
     }
 
     // The preview keeps the old picture on screen while the new one is drawn
-    val preview by produceState<ImageBitmap?>(initialValue = null, data, options) {
+    val preview by produceState<ImageBitmap?>(initialValue = null, data, options, photo) {
         val current = data
         if (current != null) {
             value = withContext(Dispatchers.Default) {
-                ShareCardRenderer.render(context, current, options, PREVIEW_SIDE, checker = true).asImageBitmap()
+                ShareCardRenderer.render(context, current, options, PREVIEW_SIDE, checker = true, photo = photo).asImageBitmap()
             }
         }
     }
@@ -116,6 +128,8 @@ fun ShareCardScreen(
     val savedText = stringResource(R.string.share_saved)
     val viewText = stringResource(R.string.share_view)
     val failedText = stringResource(R.string.share_failed)
+    val photoFailedText = stringResource(R.string.share_photo_failed)
+    val cameraMissingText = stringResource(R.string.share_camera_unavailable)
     val deniedText = stringResource(R.string.share_permission_denied)
     val chooserTitle = stringResource(R.string.action_share)
 
@@ -128,6 +142,7 @@ fun ShareCardScreen(
                 }
                 is ShareCardEvent.Share -> ShareUtils.shareImage(context, event.uri, chooserTitle)
                 ShareCardEvent.Failed -> snackbar.showSnackbar(failedText)
+                ShareCardEvent.PhotoFailed -> snackbar.showSnackbar(photoFailedText)
             }
         }
     }
@@ -139,6 +154,37 @@ fun ShareCardScreen(
             viewModel.save(current, options)
         } else if (!granted) {
             scope.launch { snackbar.showSnackbar(deniedText) }
+        }
+    }
+
+    // The gallery picker needs no permission and the camera app writes into our own cache file
+    val galleryLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.setPhoto(uri)
+    }
+
+    // Kept across a recreation because the camera app can push this screen out of memory
+    var cameraTarget by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val target = cameraTarget
+        cameraTarget = null
+        if (taken && target != null) viewModel.setPhoto(target)
+    }
+
+    fun onPickGallery() {
+        galleryLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }
+
+    fun onTakePhoto() {
+        try {
+            val target = BackgroundPhotoLoader.createCameraTarget(context)
+            cameraTarget = target
+            cameraLauncher.launch(target)
+        } catch (error: ActivityNotFoundException) {
+            cameraTarget = null
+            scope.launch { snackbar.showSnackbar(cameraMissingText) }
+        } catch (error: IllegalArgumentException) {
+            cameraTarget = null
+            scope.launch { snackbar.showSnackbar(cameraMissingText) }
         }
     }
 
@@ -226,22 +272,64 @@ fun ShareCardScreen(
                 )
             }
 
-            SettingsSection(title = stringResource(R.string.share_section_style), icon = Icons.Filled.Palette) {
-                SettingLabel(title = stringResource(R.string.share_theme))
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    CardTheme.entries.forEach { theme ->
-                        ThemeSwatch(
-                            theme = theme,
-                            selected = options.theme == theme,
-                            label = stringResource(themeLabel(theme)),
-                            onClick = { viewModel.update { it.copy(theme = theme) } }
+            SettingsSection(title = stringResource(R.string.share_section_background), icon = Icons.Filled.Image) {
+                ChoiceChips(
+                    options = listOf(
+                        ChoiceOption(BackgroundMode.COLOR, stringResource(R.string.share_bg_color)),
+                        ChoiceOption(BackgroundMode.PHOTO, stringResource(R.string.share_bg_photo))
+                    ),
+                    selected = options.background,
+                    onSelect = { choice -> viewModel.update { it.copy(background = choice) } }
+                )
+
+                if (options.background == BackgroundMode.COLOR) {
+                    SettingLabel(title = stringResource(R.string.share_theme))
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        CardTheme.entries.forEach { theme ->
+                            ThemeSwatch(
+                                theme = theme,
+                                selected = options.theme == theme,
+                                label = stringResource(themeLabel(theme)),
+                                onClick = { viewModel.update { it.copy(theme = theme) } }
+                            )
+                        }
+                    }
+                } else {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        FilledTonalButton(onClick = { onPickGallery() }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Filled.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(text = stringResource(R.string.share_photo_gallery), modifier = Modifier.padding(start = 8.dp))
+                        }
+                        FilledTonalButton(onClick = { onTakePhoto() }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Filled.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(text = stringResource(R.string.share_photo_camera), modifier = Modifier.padding(start = 8.dp))
+                        }
+                    }
+                    if (photo == null) {
+                        Text(
+                            text = stringResource(R.string.share_photo_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    } else {
+                        SettingLabel(title = stringResource(R.string.share_photo_dim))
+                        ChoiceChips(
+                            options = PhotoDim.entries.map { ChoiceOption(it, stringResource(dimLabel(it))) },
+                            selected = options.photoDim,
+                            onSelect = { choice -> viewModel.update { it.copy(photoDim = choice) } }
+                        )
+                        TextButton(onClick = { viewModel.clearPhoto() }) {
+                            Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Text(text = stringResource(R.string.share_photo_remove), modifier = Modifier.padding(start = 8.dp))
+                        }
                     }
                 }
+            }
 
+            SettingsSection(title = stringResource(R.string.share_section_style), icon = Icons.Filled.Palette) {
                 SettingLabel(title = stringResource(R.string.share_line_color))
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -294,11 +382,13 @@ fun ShareCardScreen(
                     checked = options.showMarkers,
                     onCheckedChange = { value -> viewModel.update { it.copy(showMarkers = value) } }
                 )
-                SwitchRow(
-                    title = stringResource(R.string.share_show_pattern),
-                    checked = options.showPattern,
-                    onCheckedChange = { value -> viewModel.update { it.copy(showPattern = value) } }
-                )
+                if (options.background == BackgroundMode.COLOR) {
+                    SwitchRow(
+                        title = stringResource(R.string.share_show_pattern),
+                        checked = options.showPattern,
+                        onCheckedChange = { value -> viewModel.update { it.copy(showPattern = value) } }
+                    )
+                }
             }
         }
     }
@@ -399,6 +489,13 @@ private fun themeLabel(theme: CardTheme): Int = when (theme) {
     CardTheme.PAPER -> R.string.share_theme_paper
     CardTheme.MONO -> R.string.share_theme_mono
     CardTheme.CLEAR -> R.string.share_theme_clear
+}
+
+private fun dimLabel(dim: PhotoDim): Int = when (dim) {
+    PhotoDim.OFF -> R.string.share_dim_off
+    PhotoDim.LIGHT -> R.string.share_dim_light
+    PhotoDim.MEDIUM -> R.string.share_dim_medium
+    PhotoDim.STRONG -> R.string.share_dim_strong
 }
 
 private fun widthLabel(width: LineWidth): Int = when (width) {

@@ -20,6 +20,15 @@ class FinishActivityUseCase @Inject constructor(
         return if (saved) active.id else null
     }
 
+    // Saves an interrupted recording as it was when the last point arrived
+    suspend fun finishInterrupted(): Long? {
+        val active = activityRepository.getActive() ?: return null
+        val weight = settingsRepository.profile.first().weightKg
+        val end = activityRepository.getLastPointTime(active.id) ?: active.startTime
+        val saved = activityRepository.finish(active.id, weight, end)
+        return if (saved) active.id else null
+    }
+
     // Closes an open activity that was forgotten for many hours
     suspend fun closeStale() {
         val active = activityRepository.getActive() ?: return

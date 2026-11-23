@@ -625,6 +625,12 @@ private fun ReadyStep(form: OnboardingForm, viewModel: OnboardingViewModel) {
         }
     }
 
+    Text(
+        text = stringResource(R.string.onb_legal_note),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
     if (viewModel.oem.aggressive) {
         StrideCard(
             modifier = Modifier.fillMaxWidth(),

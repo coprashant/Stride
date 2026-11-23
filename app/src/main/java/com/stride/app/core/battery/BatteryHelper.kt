@@ -47,14 +47,10 @@ class BatteryHelper @Inject constructor(
         }
     }
 
-    // Shows the system dialog that asks to allow background work
+    // Opens the system list where the person sets Stride to Not optimized. The one tap dialog
+    // needs a permission that Google Play only allows for a few kinds of apps so it is not used
     fun requestExemption(from: Context): Boolean {
-        val direct = Intent(
-            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            Uri.parse("package:" + context.packageName)
-        )
-        return launch(from, direct) ||
-            launch(from, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) ||
+        return launch(from, Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) ||
             openAppInfo(from)
     }
 

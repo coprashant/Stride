@@ -24,6 +24,7 @@ import com.stride.app.domain.model.MapStyle
 import com.stride.app.domain.model.RoutePoint
 import com.stride.app.ui.format.LocalAppSettings
 import com.stride.app.ui.format.LocalIsDark
+import com.stride.app.core.math.RouteGap
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
@@ -73,6 +74,8 @@ fun RouteMapView(
             }
         }
     }
+    // Remembers what was drawn last so a recomposition with the same route costs nothing
+    val drawn = remember { DrawnRoute() }
     val tileSource = if (settings.mapStyle == MapStyle.TOPOGRAPHIC) TileSourceFactory.OpenTopo else TileSourceFactory.MAPNIK
 
     DisposableEffect(lifecycleOwner, mapView) {
@@ -96,10 +99,25 @@ fun RouteMapView(
         modifier = modifier,
         update = { view ->
             if (view.tileProvider.tileSource.name() != tileSource.name()) view.setTileSource(tileSource)
-            view.overlayManager.tilesOverlay.setColorFilter(if (invertTiles) TilesOverlay.INVERT_COLORS else null)
-            renderRoute(view, points, lineColor, fitRoute)
+            if (drawn.inverted != invertTiles) {
+                view.overlayManager.tilesOverlay.setColorFilter(if (invertTiles) TilesOverlay.INVERT_COLORS else null)
+                drawn.inverted = invertTiles
+            }
+            if (drawn.points !== points || drawn.lineColor != lineColor || drawn.fitRoute != fitRoute) {
+                renderRoute(view, points, lineColor, fitRoute)
+                drawn.points = points
+                drawn.lineColor = lineColor
+                drawn.fitRoute = fitRoute
+            }
         }
     )
+}
+
+private class DrawnRoute {
+    var points: List<RoutePoint>? = null
+    var lineColor: Int = 0
+    var fitRoute: Boolean = false
+    var inverted: Boolean? = null
 }
 
 private fun dot(color: Int): GradientDrawable = GradientDrawable().apply {
@@ -127,15 +145,18 @@ private fun renderRoute(view: MapView, points: List<RoutePoint>, lineColor: Int,
 
     val geoPoints = points.map { GeoPoint(it.latitude, it.longitude) }
 
-    if (geoPoints.size >= 2) {
-        val line = Polyline(view).apply {
-            setPoints(geoPoints)
-            outlinePaint.color = lineColor
-            outlinePaint.strokeWidth = 13f
-            outlinePaint.strokeCap = Paint.Cap.ROUND
-            outlinePaint.strokeJoin = Paint.Join.ROUND
+    // One line per unbroken stretch so a lost signal never draws a straight jump across the map
+    RouteGap.segments(points).forEach { segment ->
+        if (segment.size >= 2) {
+            val line = Polyline(view).apply {
+                setPoints(segment.map { GeoPoint(it.latitude, it.longitude) })
+                outlinePaint.color = lineColor
+                outlinePaint.strokeWidth = 13f
+                outlinePaint.strokeCap = Paint.Cap.ROUND
+                outlinePaint.strokeJoin = Paint.Join.ROUND
+            }
+            view.overlays.add(line)
         }
-        view.overlays.add(line)
     }
 
     val last = geoPoints.last()

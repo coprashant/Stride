@@ -1,6 +1,6 @@
 package com.stride.app.core.gpx
 
-import com.stride.app.core.Constants
+import com.stride.app.core.math.RouteGap
 import com.stride.app.domain.model.Activity
 import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.RoutePoint
@@ -24,10 +24,10 @@ object GpxWriter {
         out.append("    <type>").append(typeText(activity.type)).append("</type>\n")
 
         var segmentOpen = false
-        var previousTime = Long.MIN_VALUE
+        var previous: RoutePoint? = null
         for (point in points) {
-            val gap = previousTime != Long.MIN_VALUE &&
-                point.timestamp - previousTime > Constants.MAX_POINT_GAP_MILLIS
+            val before = previous
+            val gap = before != null && RouteGap.isBreak(before, point)
             if (!segmentOpen || gap) {
                 if (segmentOpen) out.append("    </trkseg>\n")
                 out.append("    <trkseg>\n")
@@ -43,7 +43,7 @@ object GpxWriter {
             }
             out.append("<time>").append(timeText(point.timestamp)).append("</time>")
             out.append("</trkpt>\n")
-            previousTime = point.timestamp
+            previous = point
         }
         if (segmentOpen) out.append("    </trkseg>\n")
 

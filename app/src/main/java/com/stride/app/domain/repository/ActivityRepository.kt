@@ -30,6 +30,9 @@ interface ActivityRepository {
 
     suspend fun resume(id: Long)
 
+    // Continues a recording that was cut short by the phone. The silent time counts as paused
+    suspend fun resumeAfterInterruption(id: Long)
+
     // Returns true when saved and false when the activity was too short and removed
     suspend fun finish(id: Long, weightKg: Int, endTimeOverride: Long? = null): Boolean
 

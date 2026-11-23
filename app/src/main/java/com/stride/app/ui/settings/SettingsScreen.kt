@@ -1,6 +1,14 @@
 package com.stride.app.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Gavel
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -80,6 +89,7 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenKeepRunning: () -> Unit,
+    onOpenLegal: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val loaded by viewModel.settings.collectAsStateWithLifecycle()
@@ -88,9 +98,56 @@ fun SettingsScreen(
     val isNepali = LocalConfiguration.current.locales[0].language == "ne"
     val dynamicSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
 
+    val backupBusy by viewModel.backupBusy.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> if (uri != null) viewModel.exportTo(uri) }
+    // Any file type is offered because some file managers label a json file as plain binary
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) viewModel.importFrom(uri) }
+
+    val exportFailedText = stringResource(R.string.backup_export_failed)
+    val importFailedText = stringResource(R.string.backup_import_failed)
+    val importNothingText = stringResource(R.string.backup_import_nothing)
+    val resources = LocalContext.current.resources
+    LaunchedEffect(viewModel) {
+        viewModel.backupEvents.collect { event ->
+            val message = when (event) {
+                is BackupEvent.Exported -> resources.getString(
+                    R.string.backup_export_done,
+                    Formatters.number(event.summary.days),
+                    Formatters.number(event.summary.activities)
+                )
+                BackupEvent.ExportFailed -> exportFailedText
+                BackupEvent.ImportFailed -> importFailedText
+                is BackupEvent.Imported -> {
+                    val done = event.summary
+                    when {
+                        done.days == 0 && done.activities == 0 && done.invalid == 0 -> importNothingText
+                        done.invalid > 0 -> resources.getString(
+                            R.string.backup_import_partial,
+                            Formatters.number(done.days),
+                            Formatters.number(done.activities),
+                            Formatters.number(done.invalid)
+                        )
+                        else -> resources.getString(
+                            R.string.backup_import_done,
+                            Formatters.number(done.days),
+                            Formatters.number(done.activities)
+                        )
+                    }
+                }
+            }
+            snackbar.showSnackbar(message)
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         contentWindowInsets = NoInsets,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             StrideTopBar(
                 title = stringResource(R.string.action_settings),
@@ -359,6 +416,45 @@ fun SettingsScreen(
             }
 
             Appear(index = 7) {
+                SettingsSection(stringResource(R.string.settings_section_data), Icons.Filled.Backup) {
+                    Text(
+                        text = stringResource(R.string.settings_data_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                exportLauncher.launch("stride-backup-" + java.time.LocalDate.now() + ".json")
+                            },
+                            enabled = !backupBusy,
+                            shape = actionShape,
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(text = stringResource(R.string.settings_export))
+                        }
+                        OutlinedButton(
+                            onClick = { importLauncher.launch(arrayOf("*/*")) },
+                            enabled = !backupBusy,
+                            shape = actionShape,
+                            contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(text = stringResource(R.string.settings_import))
+                        }
+                    }
+                    if (backupBusy) {
+                        Text(
+                            text = stringResource(R.string.backup_working),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            Appear(index = 8) {
                 SettingsSection(stringResource(R.string.settings_section_about), Icons.Filled.Info) {
                     Text(
                         text = stringResource(R.string.app_name) + "  " +
@@ -370,6 +466,23 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    OutlinedButton(
+                        onClick = onOpenLegal,
+                        shape = actionShape,
+                        border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
+                            brush = androidx.compose.ui.graphics.SolidColor(
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                            )
+                        ),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Gavel, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Text(
+                            text = stringResource(R.string.settings_legal_button),
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
                     OutlinedButton(
                         onClick = viewModel::replayIntro,
                         shape = actionShape,
@@ -403,7 +516,7 @@ fun SettingsScreen(
             }
 
             // Creator card anchored at the bottom of settings
-            Appear(index = 8) {
+            Appear(index = 9) {
                 CreatorCreditCard()
             }
 

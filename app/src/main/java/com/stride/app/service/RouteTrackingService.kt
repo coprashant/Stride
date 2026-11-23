@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +20,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
@@ -38,6 +40,8 @@ class RouteTrackingService : LifecycleService() {
     private var observerJob: Job? = null
     private var latestActivity: Activity? = null
     private var latestUnits: UnitSystem = UnitSystem.METRIC
+    private var lastNotifyAt = 0L
+    private var pendingNotify: Job? = null
 
     private val notificationManager: NotificationManager by lazy {
         getSystemService(NotificationManager::class.java)
@@ -97,14 +101,16 @@ class RouteTrackingService : LifecycleService() {
                         activity to units
                     }.collect { (activity, units) ->
                         if (activity == null) {
+                            pendingNotify?.cancel()
                             stopSelf()
                         } else {
+                            // Pause and resume must show at once. Distance updates arrive with every
+                            // location fix so they are limited to a few seconds apart
+                            val stateChanged = latestActivity?.isPaused != activity.isPaused ||
+                                latestUnits != units || lastNotifyAt == 0L
                             latestActivity = activity
                             latestUnits = units
-                            notificationManager.notify(
-                                Constants.ROUTE_NOTIFICATION_ID,
-                                notificationFactory.buildRouteNotification(activity, units, System.currentTimeMillis())
-                            )
+                            scheduleNotification(immediate = stateChanged)
                         }
                     }
                 }
@@ -118,6 +124,31 @@ class RouteTrackingService : LifecycleService() {
                 }
                 .collect { location -> savePoint(activityId, location) }
         }
+    }
+
+    private fun scheduleNotification(immediate: Boolean) {
+        val wait = Constants.NOTIFY_MIN_INTERVAL_MILLIS - (SystemClock.elapsedRealtime() - lastNotifyAt)
+        if (immediate || wait <= 0L) {
+            pendingNotify?.cancel()
+            pendingNotify = null
+            showNotification()
+        } else if (pendingNotify == null) {
+            // One delayed redraw is enough because it always uses the newest values
+            pendingNotify = lifecycleScope.launch {
+                delay(wait)
+                pendingNotify = null
+                showNotification()
+            }
+        }
+    }
+
+    private fun showNotification() {
+        val activity = latestActivity ?: return
+        lastNotifyAt = SystemClock.elapsedRealtime()
+        notificationManager.notify(
+            Constants.ROUTE_NOTIFICATION_ID,
+            notificationFactory.buildRouteNotification(activity, latestUnits, System.currentTimeMillis())
+        )
     }
 
     private suspend fun savePoint(activityId: Long, location: Location) {

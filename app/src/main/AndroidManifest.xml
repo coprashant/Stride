@@ -20,9 +20,6 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
-    <!-- Lets the helper page ask to run in the background -->
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-
     <!-- Saving share cards to the gallery on Android 9 and older -->
     <uses-permission
             android:name="android.permission.WRITE_EXTERNAL_STORAGE"
@@ -31,6 +28,8 @@
     <!-- Map tiles are downloaded from the internet -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- No camera permission on purpose. The share card photo is taken by the phone's camera app -->
 
     <!-- Hardware is optional so the app can show a clear message on devices without a sensor -->
     <uses-feature
@@ -50,7 +49,7 @@
             android:roundIcon="@mipmap/ic_launcher_round"
             android:supportsRtl="true"
             android:theme="@style/Theme.Stride"
-            tools:targetApi="35">
+            tools:targetApi="36">
 
         <!-- Disable default WorkManager startup so Hilt can supply its own worker factory -->
         <provider
@@ -125,7 +124,7 @@
         <receiver
                 android:name=".receiver.BootReceiver"
                 android:enabled="true"
-                android:exported="true"
+                android:exported="false"
                 android:directBootAware="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

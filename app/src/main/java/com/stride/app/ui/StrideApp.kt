@@ -46,8 +46,12 @@ import com.stride.app.ui.format.LocalCalendarMode
 import com.stride.app.ui.format.LocalIsDark
 import com.stride.app.ui.format.LocalUnitSystem
 import com.stride.app.ui.keeprunning.KeepRunningScreen
+import com.stride.app.ui.legal.LegalDocumentScreen
+import com.stride.app.ui.legal.LegalHubScreen
+import com.stride.app.ui.legal.LegalKind
 import com.stride.app.ui.onboarding.OnboardingScreen
 import com.stride.app.ui.progress.ProgressScreen
+import com.stride.app.ui.recovery.RecoveryDialog
 import com.stride.app.ui.record.RecordScreen
 import com.stride.app.ui.settings.SettingsScreen
 import com.stride.app.ui.share.ShareCardScreen
@@ -60,6 +64,10 @@ private const val ROUTE_DETAIL = "activity/{id}"
 private const val ROUTE_SETTINGS = "settings"
 private const val ROUTE_SHARE_CARD = "activity/{id}/card"
 private const val ROUTE_KEEP_RUNNING = "keep_running"
+private const val ROUTE_LEGAL = "legal"
+private const val ROUTE_LEGAL_DOC = "legal/{kind}"
+
+private fun legalRoute(kind: LegalKind) = "legal/${kind.name}"
 
 private fun detailRoute(id: Long) = "activity/$id"
 
@@ -109,6 +117,8 @@ private fun MainContent() {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = bottomItems.any { it.route == currentRoute }
+
+    RecoveryDialog()
 
     run {
         Scaffold(
@@ -186,8 +196,29 @@ private fun MainContent() {
                 ) {
                     SettingsScreen(
                         onBack = { navController.popBackStack() },
-                        onOpenKeepRunning = { navController.navigate(ROUTE_KEEP_RUNNING) }
+                        onOpenKeepRunning = { navController.navigate(ROUTE_KEEP_RUNNING) },
+                        onOpenLegal = { navController.navigate(ROUTE_LEGAL) }
                     )
+                }
+                composable(
+                    route = ROUTE_LEGAL,
+                    enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
+                    popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
+                ) {
+                    LegalHubScreen(
+                        onBack = { navController.popBackStack() },
+                        onOpen = { kind -> navController.navigate(legalRoute(kind)) }
+                    )
+                }
+                composable(
+                    route = ROUTE_LEGAL_DOC,
+                    arguments = listOf(navArgument("kind") { type = NavType.StringType }),
+                    enterTransition = { slideInHorizontally(tween(PAGE_MILLIS)) { it } + fadeIn(tween(PAGE_MILLIS)) },
+                    popExitTransition = { slideOutHorizontally(tween(PAGE_MILLIS)) { it } + fadeOut(tween(PAGE_MILLIS)) }
+                ) { entry ->
+                    val kind = LegalKind.entries.firstOrNull { it.name == entry.arguments?.getString("kind") }
+                        ?: LegalKind.PRIVACY
+                    LegalDocumentScreen(kind = kind, onBack = { navController.popBackStack() })
                 }
                 composable(
                     route = ROUTE_SHARE_CARD,

@@ -7,6 +7,7 @@ import android.util.Log
 import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.stride.app.core.Constants
+import com.stride.app.core.flow.throttleLatest
 import com.stride.app.data.sensor.StepSensorDataSource
 import com.stride.app.domain.model.DailySteps
 import com.stride.app.domain.usecase.ObserveTodayStepsUseCase
@@ -78,7 +79,9 @@ class StepTrackingService : LifecycleService() {
                     .collect { raw -> saveReading(raw) }
             }
             launch {
+                // Steps arrive in small batches so the notification and goal check run every few seconds
                 observeTodaySteps()
+                    .throttleLatest(NOTIFY_INTERVAL_MILLIS)
                     .catch { error -> Log.e(TAG, "Today stream failed", error) }
                     .collect { today ->
                         val previous = latestToday
@@ -128,6 +131,7 @@ class StepTrackingService : LifecycleService() {
 
     companion object {
         private const val TAG = "StepTrackingService"
+        private const val NOTIFY_INTERVAL_MILLIS = 2_000L
 
         // Track active step service
         @Volatile

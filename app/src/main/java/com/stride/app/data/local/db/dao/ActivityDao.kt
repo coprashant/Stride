@@ -46,4 +46,21 @@ interface ActivityDao {
 
     @Query("SELECT * FROM route_points WHERE sessionId = :sessionId ORDER BY timestamp DESC LIMIT 1")
     suspend fun getLastPoint(sessionId: Long): RoutePointEntity?
+
+    // The calls below are plain blocking calls because backup runs them inside one transaction
+    // on a background thread
+    @Query("SELECT * FROM walk_sessions WHERE endTime IS NOT NULL ORDER BY startTime ASC")
+    fun finishedForBackup(): List<ActivityEntity>
+
+    @Query("SELECT * FROM route_points WHERE sessionId = :sessionId ORDER BY timestamp ASC")
+    fun pointsForBackup(sessionId: Long): List<RoutePointEntity>
+
+    @Query("SELECT id FROM walk_sessions WHERE startTime = :startTime LIMIT 1")
+    fun idByStartTime(startTime: Long): Long?
+
+    @Insert
+    fun insertForBackup(activity: ActivityEntity): Long
+
+    @Insert
+    fun insertPointsForBackup(points: List<RoutePointEntity>)
 }

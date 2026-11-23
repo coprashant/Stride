@@ -104,7 +104,7 @@
     <string name="keep_asus_1" translatable="false">Tap Open autostart settings and allow Stride in Mobile Manager.</string>
     <string name="keep_asus_2" translatable="false">Tap Open battery settings and choose Do not optimize for Stride.</string>
     <string name="keep_asus_3" translatable="false">Open recent apps and lock the Stride card.</string>
-    <string name="keep_stock_1" translatable="false">Tap Allow in the health check above and confirm the system question.</string>
+    <string name="keep_stock_1" translatable="false">Tap Allow in the health check above, find Stride in the list and choose Not optimized.</string>
     <string name="keep_stock_2" translatable="false">Or open Stride app info, Battery and choose Unrestricted.</string>
     <string name="keep_stock_3" translatable="false">Do not use any app cleaner or booster that closes background apps.</string>
 
@@ -176,4 +176,112 @@
     <string name="streak_celebrate_first">Your streak has started. Reach your goal again tomorrow to make it grow.</string>
     <string name="streak_celebrate_best">This is your best streak so far!</string>
     <string name="action_continue">Continue</string>
+
+    <!-- Share card photo background -->
+    <string name="share_section_background">Background</string>
+    <string name="share_bg_color">Color</string>
+    <string name="share_bg_photo">Photo</string>
+    <string name="share_photo_gallery">Gallery</string>
+    <string name="share_photo_camera">Camera</string>
+    <string name="share_photo_hint">Choose a photo or take a new one. It is only used for this card and is never uploaded.</string>
+    <string name="share_photo_dim">Photo darkening</string>
+    <string name="share_dim_off">Off</string>
+    <string name="share_dim_light">Light</string>
+    <string name="share_dim_medium">Medium</string>
+    <string name="share_dim_strong">Strong</string>
+    <string name="share_photo_remove">Remove photo</string>
+    <string name="share_photo_failed">Could not load that photo</string>
+    <string name="share_camera_unavailable">No camera app was found on this phone</string>
+
+    <!-- Backup, recovery and legal pages -->
+    <string name="legal_updated">Last updated 20 November 2026</string>
+    <string name="legal_title">Legal and privacy</string>
+    <string name="legal_hub_body">Plain-language information about your data, using the app and its limits.</string>
+    <string name="legal_privacy">Privacy Policy</string>
+    <string name="legal_terms">Terms of Use</string>
+    <string name="legal_disclaimer">Disclaimer</string>
+    <string name="legal_credits">Credits and licences</string>
+    <string name="legal_privacy_hint">Your data stays on your phone</string>
+    <string name="legal_terms_hint">The rules for using Stride</string>
+    <string name="legal_disclaimer_hint">Estimates, safety and limits</string>
+    <string name="legal_credits_hint">Maps, fonts and libraries</string>
+    <string name="settings_legal_button">Privacy, terms and disclaimer</string>
+    <string name="onb_legal_note">By using Stride you agree to the Terms of Use and Privacy Policy. You can read them any time in Settings.</string>
+    <string name="settings_crafted_by">Crafted by</string>
+    <string name="settings_section_data">Your data</string>
+    <string name="settings_data_body">Save your steps and activities to a file, or restore them from one. Restoring only adds what is missing.</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import</string>
+    <string name="backup_working">Working on it</string>
+    <string name="backup_export_done">Backup saved: %1$s days and %2$s activities</string>
+    <string name="backup_export_failed">Could not save the backup</string>
+    <string name="backup_import_done">Restored %1$s days and %2$s activities</string>
+    <string name="backup_import_partial">Restored %1$s days and %2$s activities. %3$s items could not be read</string>
+    <string name="backup_import_nothing">Everything in this file is already on your phone</string>
+    <string name="backup_import_failed">This is not a valid Stride backup</string>
+    <string name="recovery_title">Recording was interrupted</string>
+    <string name="recovery_body">Your phone stopped Stride while it was recording. Resume where it left off, or save what was recorded so far? The time it was stopped is not counted.</string>
+    <string name="recovery_resume">Resume</string>
+    <string name="recovery_finish">Save and finish</string>
+    <string name="legal_privacy_title">Privacy Policy</string>
+    <string name="legal_privacy_1_h">Short version</string>
+    <string name="legal_privacy_1_b">Stride keeps your data on your phone. There is no account, no advertising and no analytics. Nothing about your steps or routes is sent to us.</string>
+    <string name="legal_privacy_2_h">What the app stores</string>
+    <string name="legal_privacy_2_b">Your daily step counts, the activities you record with their routes, times and distances, and your settings such as name, height, weight and goal. All of it stays in the private storage of the app on your phone.</string>
+    <string name="legal_privacy_3_h">Permissions we ask for</string>
+    <string name="legal_privacy_3_b">Physical activity lets the app count your steps. Location is used only while you record an activity, to draw your route and measure distance. Notifications show your live count and the recording status. Each permission is used only for the purpose above.</string>
+    <string name="legal_privacy_4_h">Maps and internet</string>
+    <string name="legal_privacy_4_b">The app uses the internet only to download map pictures from OpenStreetMap, or from OpenTopoMap if you choose the topographic style. Those servers can see your internet address and which area of the map you look at. They do not receive your recorded route.</string>
+    <string name="legal_privacy_5_h">Photos on share cards</string>
+    <string name="legal_privacy_5_b">If you add a photo to a share card, it is read on your phone and used only to draw the card. A photo taken with the camera is saved as a temporary copy in the private storage of the app and is removed automatically within a day. The app never uploads photos.</string>
+    <string name="legal_privacy_6_h">Sharing, export and backup</string>
+    <string name="legal_privacy_6_b">Images, GPX files and backup files leave the app only when you choose to share or save them, and they go only where you send them. A backup file is not encrypted and contains your routes, so keep it somewhere safe. Android automatic cloud backup is turned off for this app.</string>
+    <string name="legal_privacy_7_h">Your control</string>
+    <string name="legal_privacy_7_b">You can delete any activity inside the app. Removing the app or clearing its storage in Android settings erases everything it holds. You can turn permissions off at any time in Android settings, and the parts that need them will stop working.</string>
+    <string name="legal_privacy_8_h">Children</string>
+    <string name="legal_privacy_8_b">Stride is a general fitness tool and is not directed at young children. We do not knowingly collect any data from anyone.</string>
+    <string name="legal_privacy_9_h">Changes and contact</string>
+    <string name="legal_privacy_9_b">If this policy changes, the new version will appear here with a new date. Questions can be sent to %1$s.</string>
+    <string name="legal_terms_title">Terms of Use</string>
+    <string name="legal_terms_1_h">Accepting these terms</string>
+    <string name="legal_terms_1_b">By installing or using Stride you agree to these terms. If you do not agree, please do not use the app.</string>
+    <string name="legal_terms_2_h">Your licence</string>
+    <string name="legal_terms_2_b">You may use Stride for your own personal, non-commercial purposes on your own devices. You may not copy, sell, rent or redistribute the app, or remove its credits and notices, except where the law allows it.</string>
+    <string name="legal_terms_3_h">Your data and your content</string>
+    <string name="legal_terms_3_b">Your activities, routes and photos belong to you and stay on your phone. You are responsible for what you share from the app and for keeping your backup files safe.</string>
+    <string name="legal_terms_4_h">Use at your own risk</string>
+    <string name="legal_terms_4_b">Be careful when you move around while using the app. You are responsible for your own safety and for following local rules and the rights of other people and property. Please read the Disclaimer as well.</string>
+    <string name="legal_terms_5_h">No warranty</string>
+    <string name="legal_terms_5_b">Stride is provided as it is and as available, without promises of any kind. We do not promise that it will always work, be free of errors, or keep counting when your phone limits background apps.</string>
+    <string name="legal_terms_6_h">Limit of liability</string>
+    <string name="legal_terms_6_b">To the fullest extent the law allows, the developer is not liable for any loss, injury or damage that comes from using the app or from lost or inaccurate data.</string>
+    <string name="legal_terms_7_h">Third-party parts</string>
+    <string name="legal_terms_7_b">Stride uses map data, fonts and software libraries from others. They stay under their own licences, which are listed under Credits and licences.</string>
+    <string name="legal_terms_8_h">Changes and law</string>
+    <string name="legal_terms_8_b">We may update these terms, and using the app after a change means you accept the new version. These terms follow the laws of Nepal. Contact: %1$s.</string>
+    <string name="legal_disclaimer_title">Disclaimer</string>
+    <string name="legal_disclaimer_1_h">Not medical advice</string>
+    <string name="legal_disclaimer_1_b">Stride is a fitness tracker and not a medical device. Nothing in it is medical advice. Talk to a doctor before you start or change an exercise routine, especially if you have a health condition.</string>
+    <string name="legal_disclaimer_2_h">Numbers are estimates</string>
+    <string name="legal_disclaimer_2_b">Steps come from your phone sensor. Distance, speed and climb come from GPS, which can be off in cities, forests, valleys or indoors. Calories are estimated from your weight, time and distance. Treat every number as a good guide and not an exact measurement.</string>
+    <string name="legal_disclaimer_3_h">Stay safe outside</string>
+    <string name="legal_disclaimer_3_b">Watch the road, traffic, weather and the ground instead of your screen. Do not use the app while driving. Stay out of private or restricted areas, and take extra care in the dark or in remote places.</string>
+    <string name="legal_disclaimer_4_h">Recording can stop</string>
+    <string name="legal_disclaimer_4_b">Some phones close background apps to save battery, and a weak GPS signal can leave gaps in a route. Do not rely on Stride alone in situations where losing your track would be dangerous.</string>
+    <string name="legal_disclaimer_5_h">Nepali calendar dates</string>
+    <string name="legal_disclaimer_5_b">Bikram Sambat dates are converted from built-in tables. For legal, religious or official dates, please check the official calendar.</string>
+    <string name="legal_disclaimer_6_h">Think before you share</string>
+    <string name="legal_disclaimer_6_b">A route on a share card or in a GPX file can reveal where you live or work. Check what a card shows before you post it, and consider cutting the start and the end of a route near your home.</string>
+    <string name="legal_disclaimer_7_h">Map data</string>
+    <string name="legal_disclaimer_7_b">Maps can be out of date or wrong. Do not use Stride as a navigation or safety tool.</string>
+    <string name="legal_credits_title">Credits and licences</string>
+    <string name="legal_credits_1_h">Maps</string>
+    <string name="legal_credits_1_b">Map data copyright OpenStreetMap contributors, available under the Open Database Licence. Topographic maps come from OpenTopoMap, with map style under CC-BY-SA and data from OpenStreetMap contributors and SRTM.</string>
+    <string name="legal_credits_2_h">Map library</string>
+    <string name="legal_credits_2_b">Maps are drawn with osmdroid, licensed under Apache 2.0.</string>
+    <string name="legal_credits_3_h">Font</string>
+    <string name="legal_credits_3_b">The Plus Jakarta Sans typeface is licensed under the SIL Open Font Licence 1.1.</string>
+    <string name="legal_credits_4_h">Software libraries</string>
+    <string name="legal_credits_4_b">Stride is built with Android Jetpack including Compose, Room, DataStore, WorkManager and Glance, with Dagger Hilt, Kotlin coroutines and Google Play services. They are provided under the Apache 2.0 licence or the licence of their publishers.</string>
+    <string name="legal_contact_email" translatable="false">bhattaraiprashant010@gmail.com</string>
 </resources>

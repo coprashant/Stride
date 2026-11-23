@@ -7,10 +7,12 @@ import com.stride.app.domain.repository.ActivityRepository
 import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.domain.usecase.FinishActivityUseCase
 import com.stride.app.domain.usecase.StartActivityUseCase
-import com.stride.app.service.RouteTrackingService
+import com.stride.app.core.flow.throttleLatest
+import com.stride.app.domain.model.RoutePoint
 import com.stride.app.service.ServiceLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -54,12 +57,16 @@ class RecordViewModel @Inject constructor(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val points: Flow<List<com.stride.app.domain.model.RoutePoint>> = activityRepository.observeActive()
+    private val points: Flow<List<RoutePoint>> = activityRepository.observeActive()
         .map { it?.id }
         .distinctUntilChanged()
         .flatMapLatest { id ->
             if (id == null) flowOf(emptyList()) else activityRepository.observePoints(id)
         }
+        // The live map is redrawn every couple of seconds and long routes are thinned for drawing
+        .throttleLatest(MAP_REFRESH_MILLIS)
+        .map { thinForDisplay(it) }
+        .flowOn(Dispatchers.Default)
 
     val uiState: StateFlow<RecordUiState> = combine(
         selectedType,
@@ -79,18 +86,7 @@ class RecordViewModel @Inject constructor(
         initialValue = RecordUiState()
     )
 
-    init {
-        viewModelScope.launch {
-            finishActivity.closeStale()
-            // If the app was killed during recording the service is started again
-            activityRepository.observeActive()
-                .map { it != null }
-                .distinctUntilChanged()
-                .collect { hasActive ->
-                    if (hasActive && !RouteTrackingService.isRunning) serviceLauncher.startRouteTracking()
-                }
-        }
-    }
+    // A recording that was cut short by the phone is handled by the recovery prompt in the app shell
 
     fun selectType(type: ActivityType) {
         pickedType.value = type
@@ -123,6 +119,18 @@ class RecordViewModel @Inject constructor(
         viewModelScope.launch {
             val savedId = finishActivity()
             eventChannel.send(if (savedId != null) RecordEvent.Saved(savedId) else RecordEvent.Discarded)
+        }
+    }
+
+    private companion object {
+        const val MAP_REFRESH_MILLIS = 2_000L
+        const val MAX_LIVE_POINTS = 1_500
+
+        // Keeps the first and last point and spreads the rest evenly
+        fun thinForDisplay(points: List<RoutePoint>): List<RoutePoint> {
+            if (points.size <= MAX_LIVE_POINTS) return points
+            val step = (points.size + MAX_LIVE_POINTS - 1) / MAX_LIVE_POINTS
+            return points.filterIndexed { index, _ -> index % step == 0 || index == points.lastIndex }
         }
     }
 }

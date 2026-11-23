@@ -1,6 +1,7 @@
 package com.stride.app.ui.share
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -42,6 +43,7 @@ sealed interface ShareCardEvent {
     data class Saved(val uri: Uri) : ShareCardEvent
     data class Share(val uri: Uri) : ShareCardEvent
     data object Failed : ShareCardEvent
+    data object PhotoFailed : ShareCardEvent
 }
 
 @HiltViewModel
@@ -74,6 +76,10 @@ class ShareCardViewModel @Inject constructor(
     private val _options = MutableStateFlow(CardOptions())
     val options: StateFlow<CardOptions> = _options.asStateFlow()
 
+    // Decoded once so changing options redraws the card without reading the file again
+    private val _photo = MutableStateFlow<Bitmap?>(null)
+    val photo: StateFlow<Bitmap?> = _photo.asStateFlow()
+
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
@@ -81,6 +87,25 @@ class ShareCardViewModel @Inject constructor(
     val events: Flow<ShareCardEvent> = eventChannel.receiveAsFlow()
 
     fun update(transform: (CardOptions) -> CardOptions) = _options.update(transform)
+
+    // Reads the picked or captured picture and switches the card to the photo background
+    fun setPhoto(uri: Uri) {
+        viewModelScope.launch {
+            val bitmap = withContext(dispatchers.io) { BackgroundPhotoLoader.load(appContext, uri) }
+            if (bitmap == null) {
+                eventChannel.send(ShareCardEvent.PhotoFailed)
+            } else {
+                _photo.value = bitmap
+                _options.update { it.copy(background = BackgroundMode.PHOTO) }
+            }
+        }
+    }
+
+    // Goes back to the color themes
+    fun clearPhoto() {
+        _photo.value = null
+        _options.update { it.copy(background = BackgroundMode.COLOR) }
+    }
 
     fun save(data: CardData, options: CardOptions) = export(data, options) { bitmap, name ->
         ImageExporter.saveToGallery(appContext, bitmap, name)?.let { ShareCardEvent.Saved(it) }
@@ -104,7 +129,8 @@ class ShareCardViewModel @Inject constructor(
                 var bitmap: android.graphics.Bitmap? = null
                 try {
                     bitmap = ShareCardRenderer.render(
-                        appContext, data, options, ShareCardRenderer.fullSide(options.format)
+                        appContext, data, options, ShareCardRenderer.fullSide(options.format),
+                        photo = _photo.value
                     )
                     val name = "stride_${activityId}_${options.format.name.lowercase()}_${System.currentTimeMillis()}.png"
                     action(bitmap, name)

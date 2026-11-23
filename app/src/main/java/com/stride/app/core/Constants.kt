@@ -28,6 +28,16 @@ object Constants {
     const val MIN_ROUTE_STEP_METERS = 3.0
     const val MAX_LOCATION_ACCURACY_METERS = 30f
     const val MAX_POINT_GAP_MILLIS = 30_000L
+
+    // After a long silence a point within this distance still belongs to the same stretch
+    // because a rest stops location updates. Farther away means the signal or the app was lost
+    const val REST_DRIFT_METERS = 40.0
+
+    // Altitude changes smaller than this are treated as GPS noise when adding up the climb
+    const val ELEVATION_NOISE_METERS = 3.0
+
+    // Ongoing notifications are redrawn at most this often
+    const val NOTIFY_MIN_INTERVAL_MILLIS = 3_000L
     const val MAX_PLAUSIBLE_SPEED_MPS = 25.0
     const val MOVING_MIN_SPEED_MPS = 0.4
     const val MIN_SAVE_DISTANCE_METERS = 50.0

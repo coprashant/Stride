@@ -1,102 +1,162 @@
 # Stride
 
-Step counter and activity tracker for Android built with Kotlin, Jetpack Compose and Material 3.
+![Kotlin](https://img.shields.io/badge/Kotlin-2.0+-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
+![Min SDK](https://img.shields.io/badge/Min%20SDK-26-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![Target SDK](https://img.shields.io/badge/Target%20SDK-35-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 
-Package: com.stride.app
-Min SDK 26, target and compile SDK 35.
+A modern, privacy-focused step counter and GPS activity tracker for Android. Built natively with **Kotlin**, **Jetpack Compose**, and **Material 3**, Stride features full support for both Gregorian (AD) and Bikram Sambat (BS) calendars, offline home screen widgets, and GPX exports.
 
-## Open the project
+---
 
-1. Open this folder in Android Studio Ladybug or newer with JDK 17.
-2. Let Gradle sync. The wrapper properties point to Gradle 8.9.
-   If the IDE does not download it, run `gradle wrapper --gradle-version 8.9` once.
-3. Run on a real device. Emulators usually have no step sensor.
-4. Run `./gradlew testDebugUnitTest` for the unit tests.
+## Table of Contents
 
-## Release builds
+- [Features](#-features)
+- [Tech Stack & Architecture](#-tech-stack--architecture)
+- [Getting Started](#-getting-started)
+- [Building Releases](#-building-releases)
+- [Troubleshooting](#-troubleshooting)
+- [Release History](#-release-history)
 
-To sign a release, create `keystore.properties` in the project root with
-`storeFile`, `storePassword`, `keyAlias`, and `keyPassword`. The `storeFile` path
-can be absolute or relative to the project root. Keep this file and the keystore
-private; they are ignored by Git.
-
-Run `./gradlew assembleRelease` to build the APK, or `./gradlew installRelease`
-to build and install it on a connected device with USB debugging enabled.
-Without `keystore.properties`, release builds remain unsigned and
-`installRelease` is not available.
-
-### Startup crash after installing an APK
-
-If Logcat reports `ClassNotFoundException` for `com.stride.app.StrideApplication`,
-the installed APK is missing the application entry point. Rebuild without
-reusing stale build outputs, then install the newly generated APK:
-
-```sh
-./gradlew assembleRelease --rerun-tasks --no-build-cache
-adb install -r app/build/outputs/apk/release/app-release.apk
-```
-
-The `-r` option updates the app without clearing its saved data. Verify the
-release on a device; a successful build alone does not verify startup.
-If rebuilding fails with locked cache files on a mounted drive, build from a
-local Linux filesystem rather than reusing that drive's build directories.
+---
 
 ## Features
 
-Today tab
-- All day step counting with a health foreground service and a live progress notification
-- Greeting, animated goal ring, distance, calories, steps to go, streak and a 7 day chart with a goal line
-- Greeting date and chart day numbers use only the calendar chosen in Settings
-- Tap any bar of the 7 day chart to open that day with steps, goal progress, distance and calories
-- Streak card with a flame that lights up in the accent color once the goal of today is reached,
-  a rolling day count and a strip of the last seven days
-- A streak celebration with sparks is shown once on the day the goal is reached
-- A notification when the goal is reached (can be turned off)
+### Today Dashboard
+* **Continuous Step Tracking:** Runs reliably all day using a dedicated health foreground service with a live progress notification.
+* **Interactive Goal Ring:** Animated progress ring displaying daily steps, distance, calories burned, remaining steps, and current streak.
+* **7-Day History Chart:** Visualizes weekly progress against your daily goal line; tap any bar to inspect that day's detailed metrics.
+* **Streak Tracking & Celebrations:** Features a dynamic streak flame that ignites upon hitting your daily target, a 7-day rolling strip, a one-time spark celebration animation, and optional goal-completion notifications.
+* **Calendar Aware:** Dates and chart labels strictly adhere to the primary calendar (AD or BS) selected in Settings.
 
-Settings page
-- Profile: name, daily goal, height, weight
-- Appearance: light, dark or system theme, dynamic colors, six accent colors, pure black dark theme, font
-- Calendar and units: primary calendar (BS or AD, followed by the whole app), week start day, km or miles
-- Recording: default activity, keep screen on, map style (standard or topographic), dark map tiles
-- Notifications and language (English or Nepali)
-- Reset preferences
+### Live Activity Recording
+* **Multi-Sport Support:** Track walks, runs, rides, and hikes on a live map.
+* **Real-Time Telemetry:** Monitor elapsed time, distance, current pace/speed, and elevation gain.
+* **Background Controls:** Pause, resume, or finish workouts directly from the app or the persistent notification shade.
+* **Smart Failsafes:** Automatically discards accidental, ultra-short recordings and recovers active sessions in the event of an unexpected crash or reboot.
 
-Home screen widget
-- Steps, goal progress, distance, calories and streak, reading saved data so it works offline
-- Follows the chosen accent color and theme
+### Activity History & Details
+* **Filterable Log:** Browse past workouts filtered by activity type alongside cumulative totals.
+* **Deep-Dive Analytics:** View route maps, moving vs. elapsed time, average pace, max speed, elevation gain, calories, elevation charts, and per-kilometer/mile splits.
+* **Export & Share:** Rename or delete activities, share customizable summary cards (with camera/photo backgrounds), or export standard **GPX** files compatible with Strava and other platforms.
 
-Record tab
-- Walk, run, ride and hike recording with a live map
-- Timer, distance, pace or speed, elevation gain
-- Pause, resume and finish from the screen or from the notification
-- Very short activities are discarded and open recordings are recovered after a crash
+### Long-Term Progress
+* **Macro Summaries:** Track step trends across weekly, monthly, and yearly views.
+* **Interactive Step Calendar:** Inspect historical step counts day-by-day. Includes a session-only AD/BS toggle to cross-reference dates without altering your global app settings.
+* **Gamification:** Unlock 10 progressive achievements and track all-time personal records.
 
-Activities tab
-- History list with filters by type and totals
-- Detail screen with route map, moving and elapsed time, pace, max speed, elevation gain,
-  calories, per kilometer or per mile splits and an elevation chart
-- Rename, delete, share a summary, export GPX (can be uploaded to Strava)
+### Home Screen Widget
+* **Glance Integration:** Displays real-time steps, goal progress, distance, calories, and streaks directly on your home screen.
+* **Offline-First & Adaptive:** Reads directly from local storage and automatically matches your chosen theme and accent color.
 
-Progress tab
-- Week, month and year summaries
-- Step calendar showing only the selected BS or AD day numbers
-- Calendar toggle changes only the step calendar for the current Progress screen session
-- Uses the global calendar from Settings by default without changing it
-- Tap any past day or today in the step calendar to open its details
-- Personal records and ten achievements with progress
+### Extensive Customization
+* **Profile & Targets:** Configure personal metrics (height, weight, daily step goal) for accurate calorie and distance calculations.
+* **Theming:** Choose between Light, Dark, System, or Pure Black (AMOLED) themes, Material You dynamic colors, six custom accent palettes, and custom typography.
+* **Localization & Units:** Switch seamlessly between **English** and **Nepali**, toggle **AD** or **BS** calendars globally, set your preferred start of the week, and choose between metric (`km`) or imperial (`miles`).
+* **Map Preferences:** Customize default activity types, screen wake-lock behavior, map styles (Standard or Topographic), and dark map tiles.
 
-## Structure
+---
 
-- core: constants, dispatchers, AD and BS dates, step math, splits, GPX writer
-- domain: models, repository interfaces, use cases, pure logic (streaks, records, calendar)
-- data: Room (version 2 with a migration from version 1), DataStore, sensors, repositories
-- di: Hilt modules
-- service: step service (health), recording service (location), notifications
-- receiver and worker: boot restart and day rollover safety net
-- ui: theme, navigation, and one package per screen (including settings)
-- widget: Glance home screen widget
+## Tech Stack & Architecture
 
+Stride follows Clean Architecture principles with MVVM and a unidirectional data flow:
 
-## Versions
-- v1.0: Initial build, basic features and customizations, works fine as intended
-- v1.1: Updated icons only, fixed bugs, improved animations 
+* **UI:** Jetpack Compose, Material 3, Jetpack Glance (Home Screen Widget)
+* **Dependency Injection:** Hilt
+* **Persistence:** Room Database (v2 with automated migration from v1), Jetpack DataStore (Preferences)
+* **Background Processing:** Foreground Services (Health & Location), WorkManager & BroadcastReceivers (Boot recovery and midnight day-rollover safety net)
+* **Localization & Dates:** Custom AD/BS calendar engine and localized resource strings
+
+### Project Structure
+
+```text
+com.stride.app
+├── core/        # Constants, coroutine dispatchers, AD/BS date logic, step math, splits, GPX writer
+├── domain/      # Domain models, repository interfaces, use cases, streak/record business logic
+├── data/        # Room database, DataStore, hardware sensor listeners, repository implementations
+├── di/          # Hilt dependency injection modules
+├── service/     # Foreground services for step counting, GPS recording, and notification managers
+├── receiver/    # BroadcastReceivers & WorkManager workers for boot persistence and day rollovers
+├── ui/          # Theme definitions, navigation graph, and feature-specific screen packages
+└── widget/      # Jetpack Glance home screen widget implementation
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+* **Android Studio Ladybug** (or newer)
+* **JDK 17**
+* **Physical Android Device** running Android 8.0 (API 26) or higher *(Recommended: Android emulators typically lack hardware step-counter sensors).*
+
+### Installation & Setup
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/yourusername/stride.git
+   cd stride
+   ```
+2. **Open in Android Studio:**
+   Open the root project directory and allow Gradle to sync. The project uses **Gradle 8.9** via the wrapper. If Android Studio fails to download it automatically, run:
+   ```bash
+   gradle wrapper --gradle-version 8.9
+   ```
+3. **Run the App:**
+   Connect your physical device via USB (with USB Debugging enabled) and click **Run** (`Shift + F10`).
+4. **Run Unit Tests:**
+   Execute the local unit test suite via the terminal:
+   ```bash
+   ./gradlew testDebugUnitTest
+   ```
+
+---
+
+## Building Releases
+
+To generate a signed release APK, configure your signing credentials:
+
+1. Create a `keystore.properties` file in the project root directory (this file is git-ignored):
+   ```properties
+   storeFile=path/to/your/release.keystore
+   storePassword=your_store_password
+   keyAlias=your_key_alias
+   keyPassword=your_key_password
+   ```
+   *(Note: `storeFile` can be an absolute path or relative to the project root).*
+
+2. Build or install the release APK:
+   ```bash
+   # Build the release APK
+   ./gradlew assembleRelease
+
+   # Or build and install directly to a connected device
+   ./gradlew installRelease
+   ```
+   > **Note:** If `keystore.properties` is omitted, Gradle will output an unsigned APK and the `installRelease` task will be disabled.
+
+---
+
+## Troubleshooting
+
+### `ClassNotFoundException` on Release Startup
+If Logcat reports `ClassNotFoundException` for `com.stride.app.StrideApplication` after installing a release APK, stale build caches may have omitted the application entry point. Perform a clean, non-cached rebuild and reinstall:
+
+```bash
+./gradlew assembleRelease --rerun-tasks --no-build-cache
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+*(The `-r` flag updates the existing installation while preserving local user data).*
+
+> **WSL / Network Drive Users:** If Gradle fails due to locked cache files on a mounted drive (e.g., `/mnt/c`), move the repository to a native Linux filesystem directory before building.
+
+---
+
+## Release History
+
+* **v1.1**
+  * Refreshed app iconography and UI animations.
+  * Added support for custom camera and gallery photo backgrounds on activity share cards.
+  * General bug fixes and stability improvements.
+* **v1.0**
+  * Initial release featuring all-day step counting, GPS activity tracking, AD/BS calendar integration, Glance widget, and GPX exports.

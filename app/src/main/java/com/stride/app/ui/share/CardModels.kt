@@ -25,9 +25,17 @@ enum class CardTheme { NIGHT, AURORA, SUNSET, PAPER, MONO, CLEAR }
 
 enum class LineWidth(val factor: Float) { THIN(0.6f), NORMAL(1f), BOLD(1.5f) }
 
+// Color uses the theme gradients and photo uses the picture the person picked or took
+enum class BackgroundMode { COLOR, PHOTO }
+
+// How much the picture is darkened so the text stays readable
+enum class PhotoDim(val alpha: Float) { OFF(0f), LIGHT(0.2f), MEDIUM(0.4f), STRONG(0.6f) }
+
 data class CardOptions(
     val format: CardFormat = CardFormat.STORY,
     val theme: CardTheme = CardTheme.NIGHT,
+    val background: BackgroundMode = BackgroundMode.COLOR,
+    val photoDim: PhotoDim = PhotoDim.MEDIUM,
     // Null means the theme picks the line color
     val lineAccent: AccentColor? = null,
     val lineWidth: LineWidth = LineWidth.NORMAL,

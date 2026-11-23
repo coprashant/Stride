@@ -6,6 +6,7 @@ import com.stride.app.core.date.BsDateConverter
 import com.stride.app.core.dispatcher.DispatcherProvider
 import com.stride.app.core.math.FitnessEstimator
 import com.stride.app.core.math.GeoMath
+import com.stride.app.core.math.RouteGap
 import com.stride.app.data.local.db.dao.ActivityDao
 import com.stride.app.data.local.db.entity.ActivityEntity
 import com.stride.app.data.local.db.entity.RoutePointEntity
@@ -67,6 +68,7 @@ class ActivityRepositoryImpl @Inject constructor(
 
     override suspend fun start(type: ActivityType): Long = writeMutex.withLock {
         withContext(dispatchers.io) {
+            live = null
             val today = dateProvider.today()
             dao.insert(
                 ActivityEntity(
@@ -88,30 +90,59 @@ class ActivityRepositoryImpl @Inject constructor(
         }
     }
 
+    // Everything addPoint needs from the last write so a new point costs two database writes
+    // and no reads. Every writer of an activity row lives in this class and runs under writeMutex
+    // so the copy is dropped whenever something else changes the row
+    private class LiveState(
+        var activity: ActivityEntity,
+        var lastLatitude: Double?,
+        var lastLongitude: Double?,
+        var lastTime: Long,
+        var lastAltitude: Double?,
+        var elevationAnchor: Double?
+    )
+
+    private var live: LiveState? = null
+
+    private suspend fun liveStateFor(id: Long): LiveState? {
+        live?.let { if (it.activity.id == id) return it }
+        val activity = dao.get(id) ?: return null
+        val last = dao.getLastPoint(id)
+        return LiveState(
+            activity = activity,
+            lastLatitude = last?.latitude,
+            lastLongitude = last?.longitude,
+            lastTime = last?.timestamp ?: 0L,
+            lastAltitude = last?.altitude,
+            elevationAnchor = last?.altitude
+        ).also { live = it }
+    }
+
     override suspend fun addPoint(id: Long, point: RoutePoint) {
         writeMutex.withLock {
             withContext(dispatchers.io) {
-                val activity = dao.get(id) ?: return@withContext
+                val state = liveStateFor(id) ?: return@withContext
+                val activity = state.activity
                 // Points that arrive while paused or after the end are dropped
                 if (activity.endTime != null || activity.pausedAt != null) return@withContext
 
-                val last = dao.getLastPoint(id)
-                val smoothedAltitude = smoothAltitude(last?.altitude, point.altitude)
+                val smoothedAltitude = smoothAltitude(state.lastAltitude, point.altitude)
 
                 var distance = activity.distanceMeters
                 var moving = activity.movingTimeMillis
                 var gain = activity.elevationGainMeters
                 var maxSpeed = activity.maxSpeedMps
 
-                if (last != null) {
-                    val dt = point.timestamp - last.timestamp
+                val lastLat = state.lastLatitude
+                val lastLon = state.lastLongitude
+                if (lastLat != null && lastLon != null) {
+                    val dt = point.timestamp - state.lastTime
                     if (dt <= 0L) return@withContext
 
-                    // A long gap means the signal was lost so the new point only becomes the anchor
-                    if (dt <= Constants.MAX_POINT_GAP_MILLIS) {
-                        val meters = GeoMath.distanceMeters(
-                            last.latitude, last.longitude, point.latitude, point.longitude
-                        )
+                    val meters = GeoMath.distanceMeters(lastLat, lastLon, point.latitude, point.longitude)
+                    // A real hole in the route means the new point only becomes the anchor
+                    // A long silence with almost no movement is a rest and the walk simply goes on
+                    if (!RouteGap.isBreak(dt, meters)) {
                         // Tiny moves are GPS noise
                         if (meters < Constants.MIN_ROUTE_STEP_METERS) return@withContext
                         val speed = meters / (dt / 1000.0)
@@ -121,13 +152,13 @@ class ActivityRepositoryImpl @Inject constructor(
                         distance += meters
                         if (speed >= Constants.MOVING_MIN_SPEED_MPS) moving += dt
                         maxSpeed = max(maxSpeed, point.speedMps ?: speed)
-
-                        val previousAltitude = last.altitude
-                        if (smoothedAltitude != null && previousAltitude != null) {
-                            val rise = smoothedAltitude - previousAltitude
-                            if (rise > 0.0) gain += rise
-                        }
+                        gain += climbSince(state, smoothedAltitude)
+                    } else {
+                        // The climb restarts from the new position
+                        state.elevationAnchor = smoothedAltitude
                     }
+                } else {
+                    state.elevationAnchor = smoothedAltitude
                 }
 
                 dao.insertPoint(
@@ -140,15 +171,44 @@ class ActivityRepositoryImpl @Inject constructor(
                         speed = point.speedMps
                     )
                 )
-                dao.update(
-                    activity.copy(
-                        distanceMeters = distance,
-                        movingTimeMillis = moving,
-                        elevationGainMeters = gain,
-                        maxSpeedMps = maxSpeed
-                    )
+                val updated = activity.copy(
+                    distanceMeters = distance,
+                    movingTimeMillis = moving,
+                    elevationGainMeters = gain,
+                    maxSpeedMps = maxSpeed
                 )
+                dao.update(updated)
+
+                state.activity = updated
+                state.lastLatitude = point.latitude
+                state.lastLongitude = point.longitude
+                state.lastTime = point.timestamp
+                state.lastAltitude = smoothedAltitude
             }
+        }
+    }
+
+    // GPS altitude jitters by a few meters even when standing still. A climb only counts once
+    // the height has moved away from the anchor by more than the noise size. A drop of the
+    // same size lowers the anchor so the next climb is measured from the new low point
+    private fun climbSince(state: LiveState, altitude: Double?): Double {
+        if (altitude == null) return 0.0
+        val anchor = state.elevationAnchor
+        if (anchor == null) {
+            state.elevationAnchor = altitude
+            return 0.0
+        }
+        val change = altitude - anchor
+        return when {
+            change >= Constants.ELEVATION_NOISE_METERS -> {
+                state.elevationAnchor = altitude
+                change
+            }
+            change <= -Constants.ELEVATION_NOISE_METERS -> {
+                state.elevationAnchor = altitude
+                0.0
+            }
+            else -> 0.0
         }
     }
 
@@ -162,6 +222,7 @@ class ActivityRepositoryImpl @Inject constructor(
     override suspend fun pause(id: Long) {
         writeMutex.withLock {
             withContext(dispatchers.io) {
+                live = null
                 val activity = dao.get(id) ?: return@withContext
                 if (activity.endTime != null || activity.pausedAt != null) return@withContext
                 dao.update(activity.copy(pausedAt = dateProvider.nowMillis()))
@@ -172,6 +233,7 @@ class ActivityRepositoryImpl @Inject constructor(
     override suspend fun resume(id: Long) {
         writeMutex.withLock {
             withContext(dispatchers.io) {
+                live = null
                 val activity = dao.get(id) ?: return@withContext
                 val pausedAt = activity.pausedAt ?: return@withContext
                 if (activity.endTime != null) return@withContext
@@ -186,9 +248,32 @@ class ActivityRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun resumeAfterInterruption(id: Long) {
+        writeMutex.withLock {
+            withContext(dispatchers.io) {
+                live = null
+                val activity = dao.get(id) ?: return@withContext
+                if (activity.endTime != null) return@withContext
+                val now = dateProvider.nowMillis()
+                // Paused already means the pause clock is running. Otherwise the time since the
+                // last point is counted as paused so the timer does not include the lost minutes
+                val silentSince = activity.pausedAt
+                    ?: (dao.getLastPoint(id)?.timestamp ?: activity.startTime)
+                val silent = (now - silentSince).coerceAtLeast(0L)
+                dao.update(
+                    activity.copy(
+                        pausedAt = null,
+                        pausedTotalMillis = activity.pausedTotalMillis + silent
+                    )
+                )
+            }
+        }
+    }
+
     override suspend fun finish(id: Long, weightKg: Int, endTimeOverride: Long?): Boolean {
         return writeMutex.withLock {
             withContext(dispatchers.io) {
+                live = null
                 val activity = dao.get(id) ?: return@withContext false
                 if (activity.endTime != null) return@withContext true
 
@@ -229,6 +314,7 @@ class ActivityRepositoryImpl @Inject constructor(
     override suspend fun rename(id: Long, title: String) {
         writeMutex.withLock {
             withContext(dispatchers.io) {
+                live = null
                 val activity = dao.get(id) ?: return@withContext
                 dao.update(activity.copy(title = title.trim()))
             }
@@ -237,7 +323,10 @@ class ActivityRepositoryImpl @Inject constructor(
 
     override suspend fun delete(id: Long) {
         writeMutex.withLock {
-            withContext(dispatchers.io) { dao.delete(id) }
+            withContext(dispatchers.io) {
+                live = null
+                dao.delete(id)
+            }
         }
     }
 }

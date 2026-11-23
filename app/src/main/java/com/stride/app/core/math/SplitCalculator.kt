@@ -21,8 +21,10 @@ object SplitCalculator {
         for (i in 1 until points.size) {
             val from = points[i - 1]
             val to = points[i]
-            val dt = (to.timestamp - from.timestamp).toDouble()
-            if (dt <= 0.0 || dt > Constants.MAX_POINT_GAP_MILLIS) continue
+            val elapsed = to.timestamp - from.timestamp
+            if (elapsed <= 0L || RouteGap.isBreak(from, to)) continue
+            // A rest has distance but its waiting time is not part of the pace
+            val dt = if (elapsed > Constants.MAX_POINT_GAP_MILLIS) 0.0 else elapsed.toDouble()
             var remainingDistance = GeoMath.distanceMeters(
                 from.latitude, from.longitude, to.latitude, to.longitude
             )
@@ -66,7 +68,7 @@ object SplitCalculator {
                 val from = points[i - 1]
                 val to = points[i]
                 val dt = to.timestamp - from.timestamp
-                if (dt in 1..Constants.MAX_POINT_GAP_MILLIS) {
+                if (dt > 0L && !RouteGap.isBreak(from, to)) {
                     distance += GeoMath.distanceMeters(
                         from.latitude, from.longitude, to.latitude, to.longitude
                     )

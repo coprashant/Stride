@@ -21,6 +21,16 @@ interface DailyStepDao {
     @Query("SELECT * FROM daily_steps ORDER BY adDate ASC")
     fun observeAll(): Flow<List<DailyStepEntity>>
 
+    // Blocking calls used by backup inside one transaction on a background thread
+    @Query("SELECT * FROM daily_steps ORDER BY adDate ASC")
+    fun allForBackup(): List<DailyStepEntity>
+
+    @Query("SELECT * FROM daily_steps WHERE adDate = :adDate")
+    fun dayForBackup(adDate: String): DailyStepEntity?
+
+    @Upsert
+    fun upsertForBackup(entity: DailyStepEntity)
+
     @Query("SELECT * FROM daily_steps WHERE adDate >= :from AND adDate <= :to ORDER BY adDate ASC")
     fun observeRange(from: String, to: String): Flow<List<DailyStepEntity>>
 }

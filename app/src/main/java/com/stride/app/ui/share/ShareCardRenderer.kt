@@ -12,11 +12,10 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
 import com.stride.app.R
-import com.stride.app.core.Constants
+import com.stride.app.core.math.RouteGap
 import com.stride.app.domain.model.RoutePoint
 import com.stride.app.ui.theme.Palette
 import java.util.Locale
@@ -74,7 +73,8 @@ object ShareCardRenderer {
         data: CardData,
         options: CardOptions,
         maxSide: Int,
-        checker: Boolean = false
+        checker: Boolean = false,
+        photo: Bitmap? = null
     ): Bitmap {
         val format = options.format
         val scale = maxSide.toFloat() / fullSide(format)
@@ -83,7 +83,7 @@ object ShareCardRenderer {
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         canvas.scale(scale, scale)
-        CardPainter(context, data, options, canvas, checker).draw()
+        CardPainter(context, data, options, canvas, checker, photo).draw()
         return bitmap
     }
 }
@@ -93,15 +93,21 @@ private class CardPainter(
     private val data: CardData,
     private val options: CardOptions,
     private val canvas: Canvas,
-    private val checker: Boolean
+    private val checker: Boolean,
+    private val photo: Bitmap?
 ) {
     private val format = options.format
     private val w = format.width.toFloat()
     private val h = format.height.toFloat()
     private val wide = format.width > format.height
     private val pad = 72f
-    private val colors = themeColors(options.theme)
-    private val clear = options.theme == CardTheme.CLEAR
+    // A picture only counts once it has loaded, until then the theme colors are drawn
+    private val photoMode = options.background == BackgroundMode.PHOTO && photo != null
+    private val clear = !photoMode && options.theme == CardTheme.CLEAR
+
+    // Pictures and the transparent card both need light text with a soft shadow
+    private val overlay = clear || photoMode
+    private val colors = themeColors(if (photoMode) CardTheme.CLEAR else options.theme)
     private val typeface: Typeface? = ResourcesCompat.getFont(context, R.font.plus_jakarta_sans)
 
     // Smaller type on the square card so the route keeps room
@@ -142,6 +148,10 @@ private class CardPainter(
     }
 
     private fun drawBackground() {
+        if (photoMode && photo != null) {
+            drawPhoto(photo)
+            return
+        }
         if (clear) {
             if (checker) drawChecker()
             return
@@ -163,6 +173,34 @@ private class CardPainter(
                 y += 60f
             }
         }
+    }
+
+    // Fills the card with the picture, cropping the edges that do not fit
+    private fun drawPhoto(bitmap: Bitmap) {
+        val scale = max(w / bitmap.width, h / bitmap.height)
+        val drawnW = bitmap.width * scale
+        val drawnH = bitmap.height * scale
+        val left = (w - drawnW) / 2f
+        val top = (h - drawnH) / 2f
+        val picture = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(bitmap, null, RectF(left, top, left + drawnW, top + drawnH), picture)
+
+        // An even darkening chosen by the person
+        val dim = options.photoDim.alpha
+        if (dim > 0f) {
+            val veil = Paint().apply { color = Color.argb((dim * 255f).roundToInt(), 0, 0, 0) }
+            canvas.drawRect(0f, 0f, w, h, veil)
+        }
+
+        // A gentle fade behind the top row and the stats so text stays readable on bright photos
+        val fade = Paint()
+        fade.shader = LinearGradient(
+            0f, 0f, 0f, h,
+            intArrayOf(0x66000000, 0x00000000, 0x00000000, 0x99000000.toInt()),
+            floatArrayOf(0f, 0.22f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h, fade)
     }
 
     // Only the preview shows this so transparency is visible
@@ -197,7 +235,7 @@ private class CardPainter(
         } else if (weight >= 600) {
             paint.isFakeBoldText = true
         }
-        if (clear) paint.setShadowLayer(8f, 0f, 2f, 0x99000000.toInt())
+        if (overlay) paint.setShadowLayer(8f, 0f, 2f, 0x99000000.toInt())
         return paint
     }
 
@@ -209,39 +247,25 @@ private class CardPainter(
         return text.take(count).trimEnd() + ellipsis
     }
 
+    // The name sits on the left and the activity type chip on the right
     private fun drawBrand(left: Float, top: Float, right: Float) {
-        val logo = 84f
-        drawLogo(left, top, logo)
-
-        val name = textPaint(colors.text, 48f, 800)
-        val baseline = top + logo / 2f - (name.ascent() + name.descent()) / 2f
-        canvas.drawText(data.brand, left + logo + 22f, baseline, name)
-
+        val name = textPaint(colors.text, 52f, 800)
+        val baseline = top + BRAND_HEIGHT / 2f - (name.ascent() + name.descent()) / 2f
         val chipText = textPaint(colors.text, 28f, 700, 0.08f)
         val label = data.typeLabel.uppercase(Locale.getDefault())
         val maxLabel = (right - left) * 0.35f
         val shown = fit(label, chipText, maxLabel)
         val textWidth = chipText.measureText(shown)
-        val chipRect = RectF(right - textWidth - 44f, top + 14f, right, top + logo - 14f)
+        val chipRect = RectF(right - textWidth - 44f, top + 14f, right, top + BRAND_HEIGHT - 14f)
+
+        // Keep the name from running under the chip on narrow layouts
+        val nameRoom = chipRect.left - left - 24f
+        canvas.drawText(fit(data.brand, name, nameRoom), left, baseline, name)
+
         val chipFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.chip }
         canvas.drawRoundRect(chipRect, chipRect.height() / 2f, chipRect.height() / 2f, chipFill)
         val chipBase = chipRect.centerY() - (chipText.ascent() + chipText.descent()) / 2f
         canvas.drawText(shown, chipRect.left + 22f, chipBase, chipText)
-    }
-
-    private fun drawLogo(left: Float, top: Float, size: Float) {
-        try {
-            val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
-            if (drawable != null) {
-                drawable.setBounds(left.roundToInt(), top.roundToInt(), (left + size).roundToInt(), (top + size).roundToInt())
-                drawable.draw(canvas)
-                return
-            }
-        } catch (error: Exception) {
-            // Falls through to the simple mark below
-        }
-        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = lineColor }
-        canvas.drawRoundRect(RectF(left, top, left + size, top + size), size * 0.24f, size * 0.24f, fill)
     }
 
     // Walks the text block from the top and returns its height so layout and drawing agree
@@ -356,7 +380,7 @@ private class CardPainter(
         var previous: RoutePoint? = null
         points.forEach { point ->
             val last = previous
-            val gap = last != null && point.timestamp - last.timestamp > Constants.MAX_POINT_GAP_MILLIS
+            val gap = last != null && RouteGap.isBreak(last, point)
             if (!open || gap) {
                 path.moveTo(px(point), py(point))
                 open = true
@@ -366,7 +390,7 @@ private class CardPainter(
             previous = point
         }
 
-        if (!clear) {
+        if (!overlay) {
             val glow = Paint(Paint.ANTI_ALIAS_FLAG)
             glow.style = Paint.Style.STROKE
             glow.strokeCap = Paint.Cap.ROUND
@@ -383,7 +407,7 @@ private class CardPainter(
         line.strokeJoin = Paint.Join.ROUND
         line.strokeWidth = stroke
         line.color = lineColor
-        if (clear) line.setShadowLayer(10f, 0f, 3f, 0x99000000.toInt())
+        if (overlay) line.setShadowLayer(10f, 0f, 3f, 0x99000000.toInt())
         canvas.drawPath(path, line)
 
         if (options.showMarkers) {
