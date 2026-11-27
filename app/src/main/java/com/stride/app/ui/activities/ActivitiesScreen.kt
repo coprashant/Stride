@@ -10,13 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -76,7 +77,7 @@ fun ActivitiesScreen(
             Row(
                 modifier = Modifier
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val allSelected = state.filter == null
@@ -85,14 +86,14 @@ fun ActivitiesScreen(
                     onClick = { viewModel.setFilter(null) },
                     shape = chipShape,
                     colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = colors.primary.copy(alpha = 0.14f),
-                        selectedLabelColor = colors.primary
+                        selectedContainerColor = colors.primaryContainer,
+                        selectedLabelColor = colors.onPrimaryContainer
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
                         selected = allSelected,
-                        borderColor = colors.outlineVariant.copy(alpha = 0.6f),
-                        selectedBorderColor = colors.primary.copy(alpha = 0.45f)
+                        borderColor = colors.outlineVariant,
+                        selectedBorderColor = colors.primary
                     ),
                     label = {
                         Text(
@@ -108,15 +109,15 @@ fun ActivitiesScreen(
                         onClick = { viewModel.setFilter(type) },
                         shape = chipShape,
                         colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = colors.primary.copy(alpha = 0.14f),
-                            selectedLabelColor = colors.primary,
-                            selectedLeadingIconColor = colors.primary
+                            selectedContainerColor = colors.primaryContainer,
+                            selectedLabelColor = colors.onPrimaryContainer,
+                            selectedLeadingIconColor = colors.onPrimaryContainer
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isSelected,
-                            borderColor = colors.outlineVariant.copy(alpha = 0.6f),
-                            selectedBorderColor = colors.primary.copy(alpha = 0.45f)
+                            borderColor = colors.outlineVariant,
+                            selectedBorderColor = colors.primary
                         ),
                         label = {
                             Text(
@@ -146,18 +147,25 @@ fun ActivitiesScreen(
                     ),
                     style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
                     color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 10.dp)
                 )
                 LazyColumn(
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 8.dp)
                 ) {
-                    items(state.activities, key = { it.id }) { activity ->
-                        ActivityCard(
-                            activity = activity,
-                            onClick = { onOpenActivity(activity.id) },
-                            modifier = Modifier.animateItem()
-                        )
+                    itemsIndexed(state.activities, key = { _, activity -> activity.id }) { index, activity ->
+                        Column {
+                            ActivityCard(
+                                activity = activity,
+                                onClick = { onOpenActivity(activity.id) },
+                                modifier = Modifier.animateItem()
+                            )
+                            if (index < state.activities.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 50.dp),
+                                    color = colors.outlineVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -177,7 +185,7 @@ private fun EmptyState() {
     ) {
         IconBadge(
             icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-            tint = colors.primary,
+            tint = colors.onPrimaryContainer,
             background = colors.primaryContainer,
             size = 68.dp
         )
@@ -208,8 +216,8 @@ private fun ActivityCard(activity: Activity, onClick: () -> Unit, modifier: Modi
 
     StrideCard(modifier = modifier.fillMaxWidth(), onClick = onClick) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -217,7 +225,7 @@ private fun ActivityCard(activity: Activity, onClick: () -> Unit, modifier: Modi
             ) {
                 IconBadge(
                     icon = activity.type.icon(),
-                    tint = colors.primary,
+                    tint = colors.onPrimaryContainer,
                     background = colors.primaryContainer,
                     size = 38.dp
                 )

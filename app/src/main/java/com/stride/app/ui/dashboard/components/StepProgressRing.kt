@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -118,8 +119,9 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
     )
 
     val colors = MaterialTheme.colorScheme
-    val trackColor = colors.surfaceContainerHighest.copy(alpha = 0.6f)
+    val trackColor = colors.outlineVariant
     val startColor = colors.primary
+    val middleColor = colors.secondary
     val endColor = colors.tertiary
 
     Box(
@@ -128,10 +130,10 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(12.dp)) {
-            val strokeWidth = 22.dp.toPx()
-            val inset = strokeWidth / 2f
-            val arcDiameter = size.width - strokeWidth
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val strokeWidth = 20.dp.toPx()
+            val inset = 22.dp.toPx()
+            val arcDiameter = (size.width - inset * 2f).coerceAtLeast(0f)
             val arcSize = Size(arcDiameter, arcDiameter)
             val topLeft = Offset(inset, inset)
             val radius = arcDiameter / 2f
@@ -174,6 +176,31 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
                 style = Stroke(width = strokeWidth)
             )
 
+            for (index in 0 until 60) {
+                val majorTick = index % 5 == 0
+                val angle = Math.toRadians(index * 6.0 - 90.0)
+                val innerRadius = radius + 12.dp.toPx()
+                val outerRadius = radius + (if (majorTick) 18.dp else 15.dp).toPx()
+                val tickColor = when {
+                    index == 0 -> endColor
+                    majorTick -> startColor
+                    else -> trackColor
+                }
+                drawLine(
+                    color = tickColor,
+                    start = Offset(
+                        center.x + (innerRadius * cos(angle)).toFloat(),
+                        center.y + (innerRadius * sin(angle)).toFloat()
+                    ),
+                    end = Offset(
+                        center.x + (outerRadius * cos(angle)).toFloat(),
+                        center.y + (outerRadius * sin(angle)).toFloat()
+                    ),
+                    strokeWidth = (if (majorTick) 1.5.dp else 1.dp).toPx(),
+                    cap = StrokeCap.Round
+                )
+            }
+
             if (progress > 0f) {
                 val sweepAngle = 360f * progress
                 val headColor = lerp(startColor, endColor, progress.coerceIn(0f, 1f))
@@ -184,7 +211,8 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
                         brush = Brush.sweepGradient(
                             colorStops = arrayOf(
                                 0.0f to startColor,
-                                0.72f to endColor,
+                                0.52f to middleColor,
+                                0.82f to endColor,
                                 1.0f to startColor
                             )
                         ),
@@ -207,16 +235,33 @@ fun StepProgressRing(steps: Int, goal: Int, modifier: Modifier = Modifier) {
                 if (tipScale > 0f) {
                     drawCircle(
                         color = headColor.copy(alpha = 0.28f * tipScale),
-                        radius = 13.dp.toPx() * tipScale,
+                        radius = 15.dp.toPx() * tipScale,
                         center = tipCenter
                     )
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.92f * tipScale),
-                        radius = 4.5.dp.toPx() * tipScale,
+                        color = if (headColor.luminance() > 0.179f) {
+                            Color.Black.copy(alpha = tipScale)
+                        } else {
+                            Color.White.copy(alpha = tipScale)
+                        },
+                        radius = 3.5.dp.toPx() * tipScale,
                         center = tipCenter
                     )
                 }
             }
+
+            val centerRadius = (radius - strokeWidth / 2f - 6.dp.toPx()).coerceAtLeast(0f)
+            drawCircle(
+                color = colors.surfaceContainerLow,
+                radius = centerRadius,
+                center = center
+            )
+            drawCircle(
+                color = trackColor,
+                radius = centerRadius,
+                center = center,
+                style = Stroke(width = 1.dp.toPx())
+            )
         }
 
         Column(

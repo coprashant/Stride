@@ -67,7 +67,7 @@ fun StreakCard(streak: StreakInfo, modifier: Modifier = Modifier) {
 
     StrideCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             // A fresh start once the data is loaded so only real changes animate

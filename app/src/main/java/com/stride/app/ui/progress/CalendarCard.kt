@@ -69,8 +69,8 @@ fun CalendarCard(
 
     StrideCard(modifier = modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -230,7 +230,7 @@ private fun DayCell(day: CalendarDay?, onClick: (CalendarDay) -> Unit, modifier:
         Text(
             text = Formatters.number(day.day),
             style = MaterialTheme.typography.labelLarge,
-            color = if (day.isFuture) colors.onSurfaceVariant.copy(alpha = 0.5f) else colors.onSurface
+            color = if (day.isFuture) colors.onSurfaceVariant else colors.onSurface
         )
         if (!day.isFuture && day.steps > 0) {
             Text(

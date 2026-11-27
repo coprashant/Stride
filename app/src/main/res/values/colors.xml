@@ -2,4 +2,9 @@
 <!-- launcher icon white bg -->
 <resources>
     <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="notification_surface">#F1F6F4</color>
+    <color name="notification_on_surface">#17211F</color>
+    <color name="notification_muted">#53615D</color>
+    <color name="notification_accent">#0F766E</color>
+    <color name="notification_track">#C9DCD7</color>
 </resources>

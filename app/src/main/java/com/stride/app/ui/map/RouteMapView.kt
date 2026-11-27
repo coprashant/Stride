@@ -193,16 +193,3 @@ private fun fitToBox(view: MapView, box: BoundingBox) {
     val border = minOf(FIT_BORDER_PIXELS, minSide / 4)
     view.zoomToBoundingBox(box, false, border)
 }
-
-@Composable
-fun MapAttribution(modifier: Modifier = Modifier) {
-    val style = LocalAppSettings.current.mapStyle
-    Text(
-        text = stringResource(
-            if (style == MapStyle.TOPOGRAPHIC) R.string.map_attribution_topo else R.string.map_attribution
-        ),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier
-    )
-}

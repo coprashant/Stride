@@ -171,7 +171,7 @@ private fun NumberField(
         isError = isError,
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
             focusedBorderColor = MaterialTheme.colorScheme.primary
         ),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)

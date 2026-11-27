@@ -1,5 +1,11 @@
 package com.stride.app.ui.progress
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +18,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.HorizontalRule
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -21,7 +32,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +64,8 @@ import com.stride.app.ui.format.primaryLong
 import com.stride.app.ui.format.primaryMedium
 import com.stride.app.ui.format.speedUnitLabel
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
@@ -68,8 +83,8 @@ fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp)
         ) {
             Appear(index = 0) { StreakCard(streak = state.streak) }
 
@@ -78,6 +93,18 @@ fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
             }
 
             Appear(index = 2) {
+                ProgressStepsTrendCard(
+                    points = state.trend,
+                    period = state.period,
+                    goal = state.stepGoal
+                )
+            }
+
+            Appear(index = 3) {
+                ProgressActivityTrendCard(points = state.trend, period = state.period)
+            }
+
+            Appear(index = 4) {
                 CalendarCard(
                     month = state.calendar,
                     mode = state.calendarMode,
@@ -90,9 +117,9 @@ fun ProgressScreen(viewModel: ProgressViewModel = hiltViewModel()) {
                 )
             }
 
-            Appear(index = 3) { RecordsCard(records = state.records) }
+            Appear(index = 5) { RecordsCard(records = state.records) }
 
-            Appear(index = 4) { AchievementsSection(achievements = state.achievements) }
+            Appear(index = 6) { AchievementsSection(achievements = state.achievements) }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -128,8 +155,8 @@ private fun SummaryCard(state: ProgressUiState, onPeriodChange: (StatsPeriod) ->
 
     StrideCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            modifier = Modifier.padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -139,7 +166,14 @@ private fun SummaryCard(state: ProgressUiState, onPeriodChange: (StatsPeriod) ->
                 PeriodChip(StatsPeriod.MONTH, R.string.period_month, state.period, onPeriodChange)
                 PeriodChip(StatsPeriod.YEAR, R.string.period_year, state.period, onPeriodChange)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.period != StatsPeriod.YEAR) {
+                StepTrendSummary(
+                    currentSteps = stats.steps,
+                    previousSteps = state.previousStats.steps,
+                    period = state.period
+                )
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 StatTile(
                     label = stringResource(R.string.summary_activities),
                     value = Formatters.number(stats.activityCount),
@@ -152,7 +186,7 @@ private fun SummaryCard(state: ProgressUiState, onPeriodChange: (StatsPeriod) ->
                     modifier = Modifier.weight(1f)
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 StatTile(
                     label = stringResource(R.string.summary_time),
                     value = Formatters.duration(stats.movingTimeMillis),
@@ -165,7 +199,7 @@ private fun SummaryCard(state: ProgressUiState, onPeriodChange: (StatsPeriod) ->
                     modifier = Modifier.weight(1f)
                 )
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 StatTile(
                     label = stringResource(R.string.summary_steps),
                     value = Formatters.groupedNumber(stats.steps),
@@ -178,6 +212,64 @@ private fun SummaryCard(state: ProgressUiState, onPeriodChange: (StatsPeriod) ->
                     modifier = Modifier.weight(1f)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun StepTrendSummary(currentSteps: Long, previousSteps: Long, period: StatsPeriod) {
+    val colors = MaterialTheme.colorScheme
+    AnimatedContent(
+        targetState = Triple(currentSteps, previousSteps, period),
+        transitionSpec = {
+            (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 8 }) togetherWith
+                fadeOut(tween(120))
+        },
+        label = "stepTrend"
+    ) { (current, previous, selectedPeriod) ->
+        val periodLabel = stringResource(
+            if (selectedPeriod == StatsPeriod.WEEK) R.string.trend_week else R.string.trend_month
+        )
+        val (text, icon, tint) = when {
+            current == 0L && previous == 0L -> Triple(
+                stringResource(R.string.trend_empty, periodLabel),
+                Icons.Filled.HorizontalRule,
+                colors.onSurfaceVariant
+            )
+            previous == 0L -> Triple(
+                stringResource(R.string.trend_started, Formatters.groupedNumber(current), periodLabel),
+                Icons.Filled.ArrowUpward,
+                colors.primary
+            )
+            current == previous -> Triple(
+                stringResource(R.string.trend_same, periodLabel),
+                Icons.Filled.HorizontalRule,
+                colors.onSurfaceVariant
+            )
+            else -> {
+                val percentage = (abs(current.toDouble() - previous) * 100.0 / previous)
+                    .roundToInt()
+                    .coerceAtLeast(1)
+                val resource = if (current > previous) R.string.trend_more else R.string.trend_less
+                Triple(
+                    stringResource(resource, Formatters.number(percentage), periodLabel),
+                    if (current > previous) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                    if (current > previous) colors.primary else colors.tertiary
+                )
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = tint)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.onSurface
+            )
         }
     }
 }
@@ -204,8 +296,8 @@ private fun RecordsCard(records: PersonalRecords) {
 
     StrideCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            modifier = Modifier.padding(vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             Text(
                 text = stringResource(R.string.records_title),

@@ -23,6 +23,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -93,7 +94,9 @@ private const val FADE_MILLIS = 220
 fun StrideApp(
     settings: AppSettings,
     darkTheme: Boolean,
-    bsAvailable: Boolean
+    bsAvailable: Boolean,
+    openRecordFromWidget: Boolean = false,
+    onWidgetActionHandled: () -> Unit = {}
 ) {
     // The calendar falls back to AD when BS dates are not available
     val calendarMode = if (settings.calendarMode == CalendarMode.BS && bsAvailable) CalendarMode.BS else CalendarMode.AD
@@ -106,17 +109,30 @@ fun StrideApp(
     ) {
         // New users see the welcome flow first
         Crossfade(targetState = settings.onboardingDone, animationSpec = tween(350), label = "onboardingGate") { done ->
-            if (done) MainContent() else OnboardingScreen()
+            if (done) MainContent(openRecordFromWidget, onWidgetActionHandled) else OnboardingScreen()
         }
     }
 }
 
 @Composable
-private fun MainContent() {
+private fun MainContent(
+    openRecordFromWidget: Boolean,
+    onWidgetActionHandled: () -> Unit
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val showBottomBar = bottomItems.any { it.route == currentRoute }
+
+    LaunchedEffect(openRecordFromWidget) {
+        if (openRecordFromWidget) {
+            navController.navigate(ROUTE_RECORD) {
+                popUpTo(ROUTE_TODAY) { inclusive = false }
+                launchSingleTop = true
+            }
+            onWidgetActionHandled()
+        }
+    }
 
     RecoveryDialog()
 
@@ -147,7 +163,7 @@ private fun MainContent() {
                                 colors = NavigationBarItemDefaults.colors(
                                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary
+                                    selectedTextColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                             )
                         }

@@ -25,7 +25,19 @@
     <string name="date_ad">ईस्वी</string>
     <string name="date_bs">वि.सं.</string>
     <string name="weekly_title">पछिल्लो ७ दिन</string>
-    <string name="weekly_hint">धर्सिलो रेखाले तपाईंको लक्ष्य जनाउँछ। विवरण हेर्न कुनै दिनमा थिच्नुहोस्।</string>
+    <string name="weekly_view_chart">चार्ट</string>
+    <string name="weekly_view_table">तालिका</string>
+    <string name="weekly_table_day">दिन</string>
+    <string name="weekly_table_steps">पाइला</string>
+    <string name="weekly_table_goal">लक्ष्य</string>
+    <string name="weekly_table_row_a11y">%1$s, %2$s पाइला, लक्ष्य %3$s</string>
+    <string name="trend_week">हप्ता</string>
+    <string name="trend_month">महिना</string>
+    <string name="trend_more">अघिल्लो %2$s भन्दा %1$s%% बढी पाइला</string>
+    <string name="trend_less">अघिल्लो %2$s भन्दा %1$s%% कम पाइला</string>
+    <string name="trend_same">अघिल्लो %1$s जत्तिकै पाइला</string>
+    <string name="trend_started">यो %2$s मा %1$s पाइला; अघिल्लो तुलना उपलब्ध छैन</string>
+    <string name="trend_empty">यो %1$s मा अहिलेसम्म पाइला रेकर्ड छैन</string>
 
     <string name="streak_best">उत्कृष्ट श्रृंखला</string>
     <string name="streak_days">%1$s दिन</string>
@@ -88,7 +100,6 @@
     <string name="label_elapsed_time">कुल समय</string>
     <string name="label_elevation">उचाइ वृद्धि</string>
     <string name="label_calories">क्यालोरी</string>
-    <string name="map_attribution">नक्सा डाटा: OpenStreetMap योगदानकर्ताहरू</string>
 
     <string name="activities_title">गतिविधिहरू</string>
     <string name="activities_empty">अहिलेसम्म कुनै गतिविधि छैन। आफ्नो पहिलो हिँडाइ, दौड, साइकल सवारी वा पदयात्रा रेकर्ड गर्नुहोस्।</string>
@@ -121,6 +132,14 @@
     <string name="summary_elevation">उचाइ</string>
     <string name="summary_steps">पाइला</string>
     <string name="summary_calories">क्यालोरी</string>
+    <string name="progress_steps_title">समयअनुसारका पाइला</string>
+    <string name="progress_steps_goal">लक्ष्य: %1$s पाइला</string>
+    <string name="progress_steps_average">दैनिक औसत</string>
+    <string name="progress_chart_peak">सबैभन्दा बढी %1$s</string>
+    <string name="progress_activity_title">समयअनुसारका गतिविधि</string>
+    <string name="progress_activity_distance">दूरी</string>
+    <string name="progress_activity_time">चलेको समय</string>
+    <string name="progress_activity_empty">यस अवधिमा कुनै गतिविधि रेकर्ड गरिएको छैन।</string>
     <string name="calendar_title">पाइला पात्रो</string>
     <string name="calendar_mode_bs">वि.सं.</string>
     <string name="calendar_mode_ad">ईस्वी</string>
@@ -177,16 +196,25 @@
     <string name="channel_goals_desc">दैनिक पाइला लक्ष्य पूरा भएपछि जानकारी दिन्छ</string>
     <string name="notif_steps_starting_title">Stride ले तपाईंका पाइला गन्दैछ</string>
     <string name="notif_steps_starting_text">आजको प्रगति यहाँ देखिनेछ</string>
-    <string name="notif_steps_title">आज %1$s पाइला</string>
+    <string name="notif_steps_title">आजका पाइला</string>
     <string name="notif_steps_text">तपाईंको %2$s पाइला लक्ष्यको %1$d%%</string>
+    <string name="notif_steps_subtext">दैनिक प्रगति</string>
+    <string name="notif_steps_heading">पाइला लक्ष्य</string>
+    <string name="notif_steps_remaining">%1$s पाइला बाँकी</string>
+    <string name="notif_steps_goal_reached">लक्ष्य पूरा भयो। अघि बढिरहनुहोस्!</string>
     <string name="notif_route_recording">%1$s रेकर्ड हुँदैछ</string>
     <string name="notif_route_paused">%1$s रोकिएको</string>
     <string name="notif_route_text">अहिलेसम्म %1$s</string>
+    <string name="notif_route_subtext">सक्रिय मार्ग</string>
+    <string name="notif_route_heading">%1$s हुँदैछ</string>
+    <string name="notif_route_live_status">GPS मार्ग प्रत्यक्ष रेकर्ड हुँदैछ</string>
+    <string name="notif_route_paused_status">रोकिएको · तयार भएपछि फेरि सुरु गर्नुहोस्</string>
     <string name="notif_action_pause">रोक्नुहोस्</string>
     <string name="notif_action_resume">पुनः सुरु</string>
     <string name="notif_action_finish">समाप्त</string>
     <string name="notif_goal_title">दैनिक लक्ष्य पूरा भयो</string>
     <string name="notif_goal_text">तपाईंले आज %1$s पाइला हिँड्नुभयो। राम्रो काम!</string>
+    <string name="notif_goal_summary">हरेक पाइला नयाँ व्यक्तिगत कीर्तिमानको सुरुवात हो।</string>
 
     <string name="action_reset">पुनः सेट</string>
     <string name="greeting_morning">शुभ प्रभात</string>
@@ -195,7 +223,6 @@
     <string name="greeting_night">नमस्ते</string>
     <string name="greeting_name">%1$s, %2$s</string>
     <string name="today_remaining">%1$s पाइला बाँकी</string>
-    <string name="today_goal_reached">लक्ष्य पूरा भयो। राम्रो काम!</string>
     <string name="stat_remaining">बाँकी</string>
     <string name="activities_empty_title">अहिलेसम्म कुनै गतिविधि छैन</string>
     <string name="map_attribution_topo">नक्सा डाटा: OpenStreetMap योगदानकर्ता र SRTM। शैली: OpenTopoMap।</string>
@@ -223,6 +250,16 @@
     <string name="settings_amoled">पूर्ण कालो अँध्यारो विषयवस्तु</string>
     <string name="settings_amoled_desc">OLED स्क्रिनमा ब्याट्री बचत गर्छ</string>
     <string name="settings_font">फन्ट</string>
+    <string name="settings_large_text">ठूलो अक्षर</string>
+    <string name="settings_large_text_desc">एपभरि अक्षरको आकार बढाउनुहोस्</string>
+    <string name="settings_high_contrast">उच्च कन्ट्रास्ट</string>
+    <string name="settings_high_contrast_desc">पढ्न सजिलो बनाउन अक्षर, रङ र विभाजक गाढा बनाउनुहोस्</string>
+    <string name="settings_dashboard_metrics">आजका तथ्यांक</string>
+    <string name="settings_dashboard_metrics_desc">आजको पृष्ठमा देखिने तथ्यांक छान्नुहोस् र क्रम मिलाउनुहोस्</string>
+    <string name="settings_metric_shown">आज देखिने</string>
+    <string name="settings_metric_hidden">आज नदेखिने</string>
+    <string name="settings_metric_move_up">%1$s अगाडि सार्नुहोस्</string>
+    <string name="settings_metric_move_down">%1$s पछाडि सार्नुहोस्</string>
     <string name="font_stride">Stride</string>
     <string name="font_system">प्रणाली</string>
     <string name="settings_section_calendar">पात्रो र एकाइ</string>
@@ -249,10 +286,19 @@
     <string name="settings_reset_title">प्राथमिकता पुनः सेट गर्ने?</string>
     <string name="settings_reset_body">स्वरूप, पात्रो र रेकर्डिङ विकल्प पूर्वनिर्धारितमा फर्कन्छन्। तपाईंका पाइला र गतिविधि सुरक्षित रहन्छन्।</string>
 
-    <string name="widget_name">Stride आज</string>
-    <string name="widget_description">पाइला, लक्ष्य प्रगति र श्रृंखला एकै नजरमा</string>
+    <string name="widget_small_name">Stride सानो</string>
+    <string name="widget_small_description">आजका पाइला र लक्ष्य प्रगति। Stride खोल्न ट्याप गर्नुहोस्।</string>
+    <string name="widget_medium_name">Stride मध्यम</string>
+    <string name="widget_medium_description">आजका पाइला, लक्ष्य प्रगति, दूरी, क्यालोरी र गतिविधि रेकर्ड गर्ने बटन।</string>
+    <string name="widget_large_name">Stride ठूलो</string>
+    <string name="widget_large_description">आजको प्रगति, श्रृंखला, पछिल्ला ७ दिनका पाइला र गतिविधि रेकर्ड गर्ने बटन।</string>
     <string name="widget_title">आज</string>
     <string name="widget_steps_label">पाइला</string>
     <string name="widget_goal_percent">%2$s को %1$d%%</string>
+    <string name="widget_percent">लक्ष्यको %1$d%%</string>
     <string name="widget_streak">%1$s दिनको श्रृंखला</string>
+    <string name="widget_goal_remaining">%1$s पाइला बाँकी</string>
+    <string name="widget_goal_reached">लक्ष्य पूरा भयो</string>
+    <string name="widget_record">रेकर्ड</string>
+    <string name="widget_weekly_title">पछिल्ला ७ दिन</string>
 </resources>

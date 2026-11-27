@@ -1,11 +1,7 @@
 package com.stride.app.ui.dashboard
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,11 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -25,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,11 +28,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -60,7 +49,6 @@ import com.stride.app.ui.dashboard.components.GreetingHeader
 import com.stride.app.ui.dashboard.components.StatsRow
 import com.stride.app.ui.dashboard.components.StepProgressRing
 import com.stride.app.ui.dashboard.components.WeeklyBarChart
-import com.stride.app.ui.format.Formatters
 import com.stride.app.ui.format.LocalAppSettings
 import com.stride.app.ui.format.LocalCalendarMode
 import com.stride.app.ui.format.primaryLong
@@ -87,6 +75,7 @@ fun DashboardScreen(
     val permissions = rememberStridePermissions()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var showWeeklyTable by rememberSaveable { mutableStateOf(false) }
     // Stored as epoch day so an open sheet survives configuration changes
     var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -132,23 +121,16 @@ fun DashboardScreen(
             StrideTopBar(
                 title = stringResource(R.string.app_name),
                 actions = {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = colors.surfaceContainerLow,
-                        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f)),
-                        modifier = Modifier.padding(end = 8.dp)
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.padding(end = 8.dp).size(40.dp)
                     ) {
-                        IconButton(
-                            onClick = onOpenSettings,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Settings,
-                                contentDescription = stringResource(R.string.action_settings),
-                                tint = colors.onSurface,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
+                        Icon(
+                            imageVector = Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.action_settings),
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(20.dp)
+                        )
                     }
                 }
             )
@@ -160,8 +142,8 @@ fun DashboardScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
             Appear(index = 0) {
                 GreetingHeader(name = settings.displayName, date = state.today?.date)
@@ -192,46 +174,25 @@ fun DashboardScreen(
 
                 else -> {
                     Appear(index = 1) {
-                        Surface(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(24.dp),
-                            color = colors.surfaceContainerLow,
-                            border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(20.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(
-                                        brush = Brush.radialGradient(
-                                            colors = listOf(
-                                                colors.primary.copy(alpha = 0.06f),
-                                                Color.Transparent
-                                            )
-                                        )
-                                    )
-                            ) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 20.dp, vertical = 24.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                                ) {
-                                    StepProgressRing(
-                                        steps = steps,
-                                        goal = goal,
-                                        modifier = Modifier.fillMaxWidth(0.72f)
-                                    )
-                                    GoalStatus(steps = steps, goal = goal)
-                                }
-                            }
+                            StepProgressRing(
+                                steps = steps,
+                                goal = goal,
+                                modifier = Modifier.fillMaxWidth(0.76f)
+                            )
                         }
                     }
                     Appear(index = 2) {
                         StatsRow(
                             distanceMeters = state.distanceMeters,
                             calories = state.calories,
-                            remainingSteps = (goal - steps).coerceAtLeast(0)
+                            remainingSteps = (goal - steps).coerceAtLeast(0),
+                            metricOrder = settings.dashboardMetricOrder,
+                            visibleMetrics = settings.dashboardVisibleMetrics
                         )
                     }
                 }
@@ -270,6 +231,8 @@ fun DashboardScreen(
                 WeeklyBarChart(
                     days = state.weekly,
                     goal = goal,
+                    showTable = showWeeklyTable,
+                    onShowTableChange = { showWeeklyTable = it },
                     onDayClick = { day -> selectedDay = day.date.ad.toEpochDay() }
                 )
             }
@@ -310,59 +273,3 @@ fun DashboardScreen(
 }
 
 private const val CELEBRATION_DELAY_MILLIS = 700L
-
-@Composable
-private fun GoalStatus(steps: Int, goal: Int) {
-    val colors = MaterialTheme.colorScheme
-    val reached = steps >= goal
-    val containerColor = if (reached) {
-        colors.tertiaryContainer
-    } else {
-        colors.surfaceContainerHigh
-    }
-    val contentColor = if (reached) {
-        colors.onTertiaryContainer
-    } else {
-        colors.onSurfaceVariant
-    }
-
-    Surface(
-        shape = CircleShape,
-        color = containerColor,
-        border = BorderStroke(
-            width = 1.dp,
-            color = if (reached) {
-                colors.tertiary.copy(alpha = 0.35f)
-            } else {
-                colors.outlineVariant.copy(alpha = 0.5f)
-            }
-        )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (reached) {
-                Icon(
-                    imageVector = Icons.Rounded.CheckCircle,
-                    contentDescription = null,
-                    tint = colors.tertiary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-            Text(
-                text = if (reached) {
-                    stringResource(R.string.today_goal_reached)
-                } else {
-                    stringResource(R.string.today_remaining, Formatters.groupedNumber((goal - steps).toLong()))
-                },
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.SemiBold,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = contentColor
-            )
-        }
-    }
-}

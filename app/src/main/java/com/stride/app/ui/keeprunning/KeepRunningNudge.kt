@@ -47,7 +47,7 @@ fun KeepRunningNudge(
                 IconBadge(
                     icon = if (urgent) Icons.Filled.Warning else Icons.Filled.BatteryAlert,
                     tint = content,
-                    background = content.copy(alpha = 0.15f)
+                    background = container
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(

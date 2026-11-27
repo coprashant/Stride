@@ -9,6 +9,8 @@ enum class AccentColor { TEAL, BLUE, PURPLE, ORANGE, ROSE, GREEN }
 
 enum class AppFont { STRIDE, SYSTEM }
 
+enum class DashboardMetric { DISTANCE, CALORIES, REMAINING }
+
 enum class MapStyle { STANDARD, TOPOGRAPHIC }
 
 // Every option the user can change in the settings page
@@ -23,12 +25,16 @@ data class AppSettings(
     val accent: AccentColor = AccentColor.TEAL,
     val amoled: Boolean = false,
     val font: AppFont = AppFont.STRIDE,
+    val largeText: Boolean = false,
+    val highContrast: Boolean = false,
+    val dashboardMetricOrder: List<DashboardMetric> = DashboardMetric.entries.toList(),
+    val dashboardVisibleMetrics: Set<DashboardMetric> = DashboardMetric.entries.toSet(),
     val calendarMode: CalendarMode = CalendarMode.BS,
     val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
     val defaultActivity: ActivityType = ActivityType.WALK,
     val keepScreenOn: Boolean = true,
     val mapStyle: MapStyle = MapStyle.STANDARD,
-    val darkMap: Boolean = true,
+    val darkMap: Boolean = false,
     val goalAlert: Boolean = true,
     // False only until the welcome flow is finished or skipped
     val onboardingDone: Boolean = true

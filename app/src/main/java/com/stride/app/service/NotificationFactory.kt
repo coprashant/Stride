@@ -6,6 +6,9 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import com.stride.app.MainActivity
 import com.stride.app.R
@@ -24,7 +27,7 @@ import javax.inject.Singleton
 class NotificationFactory @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    // Recreate formatter for locale changes
+    // Locale aware integer format
     private fun numberFormat(): NumberFormat = NumberFormat.getIntegerInstance()
 
     fun createChannels() {
@@ -63,54 +66,57 @@ class NotificationFactory @Inject constructor(
         val title = context.getString(R.string.notif_steps_starting_title)
         val body = context.getString(R.string.notif_steps_starting_text)
         return base(Constants.STEP_CHANNEL_ID)
-            .setSubText(context.getString(R.string.widget_steps_label))
             .setContentTitle(title)
             .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .build()
     }
 
     fun buildStepNotification(steps: Int, goal: Int): Notification {
         val safeGoal = goal.coerceAtLeast(1)
         val safeSteps = steps.coerceAtLeast(0)
-        val percent = ((safeSteps.toLong() * 100L) / safeGoal).toInt()
-        val title = context.getString(R.string.notif_steps_title, numberFormat().format(safeSteps))
-        val body = context.getString(R.string.notif_steps_text, percent, numberFormat().format(safeGoal))
+        val clampedSteps = safeSteps.coerceAtMost(safeGoal)
+        val percent = ((safeSteps.toLong() * 100L) / safeGoal).coerceAtMost(100L).toInt()
+        val formattedSteps = numberFormat().format(safeSteps)
+        val remaining = (safeGoal - safeSteps).coerceAtLeast(0)
 
+        val title = "$formattedSteps ${context.getString(R.string.widget_steps_label)} · $percent%"
+        val statusText = if (safeSteps >= safeGoal) {
+            context.getString(R.string.notif_steps_goal_reached)
+        } else {
+            context.getString(R.string.notif_steps_remaining, numberFormat().format(remaining))
+        }
+
+        // Standard progress keeps height compact
         return base(Constants.STEP_CHANNEL_ID)
-            .setSubText(context.getString(R.string.widget_steps_label))
             .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setProgress(safeGoal, safeSteps.coerceAtMost(safeGoal), false)
-            .setShowWhen(true)
+            .setContentText(statusText)
+            .setProgress(safeGoal, clampedSteps, false)
+            .setShowWhen(false)
             .build()
     }
 
     fun buildGoalNotification(steps: Int, streak: Int = 0): Notification {
         val baseBody = context.getString(R.string.notif_goal_text, numberFormat().format(steps))
-        val streakSuffix = if (streak > 0) {
-            "  ·  " + context.getString(R.string.widget_streak, Formatters.number(streak))
+        val fullBody = if (streak > 0) {
+            "$baseBody · ${context.getString(R.string.widget_streak, Formatters.number(streak))}"
         } else {
-            ""
+            baseBody
         }
-        val fullBody = baseBody + streakSuffix
 
+        val title = context.getString(R.string.notif_goal_title)
         return NotificationCompat.Builder(context, Constants.GOAL_CHANNEL_ID)
-            .setSmallIcon(R.drawable.app_icon)
-            .setColor(context.getColor(R.color.ic_launcher_background))
-            .setSubText(context.getString(R.string.widget_title))
-            .setContentTitle(context.getString(R.string.notif_goal_title))
+            .setSmallIcon(R.drawable.ic_notification_stride)
+            .setColor(context.getColor(R.color.notification_accent))
+            .setContentTitle(title)
             .setContentText(fullBody)
             .setStyle(NotificationCompat.BigTextStyle().bigText(fullBody))
             .setShowWhen(true)
             .setAutoCancel(true)
-            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setContentIntent(openAppIntent())
             .build()
     }
 
-    // Build route tracking notification
     fun buildRouteNotification(activity: Activity?, units: UnitSystem, nowMillis: Long): Notification {
         val typeName = context.getString((activity?.type ?: ActivityType.WALK).labelRes())
         val paused = activity?.isPaused == true
@@ -120,19 +126,38 @@ class NotificationFactory @Inject constructor(
             if (paused) R.string.notif_route_paused else R.string.notif_route_recording,
             typeName
         )
-        val body = context.getString(R.string.notif_route_text, distanceText)
+        val routeStatus = context.getString(
+            if (paused) R.string.notif_route_paused_status else R.string.notif_route_live_status
+        )
 
         val builder = base(Constants.ROUTE_CHANNEL_ID)
-            .setSubText(typeName)
             .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentText(context.getString(R.string.notif_route_text, distanceText))
+            .setShowWhen(false)
+            .setCustomContentView(
+                routeContentView(
+                    layout = R.layout.notification_progress_compact,
+                    typeName = typeName,
+                    distance = distanceText,
+                    summary = routeStatus,
+                    activity = activity,
+                    nowMillis = nowMillis,
+                    expanded = false
+                )
+            )
+            .setCustomBigContentView(
+                routeContentView(
+                    layout = R.layout.notification_progress_expanded,
+                    typeName = typeName,
+                    distance = distanceText,
+                    summary = routeStatus,
+                    activity = activity,
+                    nowMillis = nowMillis,
+                    expanded = true
+                )
+            )
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
 
-        if (activity != null && !paused) {
-            builder.setShowWhen(true)
-                .setUsesChronometer(true)
-                .setWhen(nowMillis - activity.elapsedMillis(nowMillis))
-        }
         if (activity != null) {
             if (paused) {
                 builder.addAction(
@@ -158,13 +183,19 @@ class NotificationFactory @Inject constructor(
             intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
-        return NotificationCompat.Action.Builder(0, context.getString(label), pending).build()
+        val icon = when (action) {
+            RouteTrackingService.ACTION_RESUME -> R.drawable.ic_notification_play
+            RouteTrackingService.ACTION_PAUSE -> R.drawable.ic_notification_pause
+            else -> R.drawable.ic_notification_stop
+        }
+        return NotificationCompat.Action.Builder(icon, context.getString(label), pending)
+            .build()
     }
 
     private fun base(channelId: String): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(R.drawable.app_icon)
-            .setColor(context.getColor(R.color.ic_launcher_background))
+            .setSmallIcon(R.drawable.ic_notification_stride)
+            .setColor(context.getColor(R.color.notification_accent))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -172,6 +203,31 @@ class NotificationFactory @Inject constructor(
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setContentIntent(openAppIntent())
+    }
+
+    private fun routeContentView(
+        layout: Int,
+        typeName: String,
+        distance: String,
+        summary: String,
+        activity: Activity?,
+        nowMillis: Long,
+        expanded: Boolean
+    ): RemoteViews = RemoteViews(context.packageName, layout).apply {
+        setTextViewText(R.id.notification_heading, context.getString(R.string.notif_route_heading, typeName))
+        setTextViewText(R.id.notification_value, distance)
+        setTextViewText(R.id.notification_summary, summary)
+        setViewVisibility(R.id.notification_heading, if (expanded) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.notification_percent, View.GONE)
+        setViewVisibility(R.id.notification_progress, View.GONE)
+        if (activity != null) {
+            // Anchor chronometer to elapsed wall time
+            val base = SystemClock.elapsedRealtime() - activity.elapsedMillis(nowMillis)
+            setViewVisibility(R.id.notification_chronometer, View.VISIBLE)
+            setChronometer(R.id.notification_chronometer, base, null, !activity.isPaused)
+        } else {
+            setViewVisibility(R.id.notification_chronometer, View.GONE)
+        }
     }
 
     private fun openAppIntent(): PendingIntent {

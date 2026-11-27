@@ -15,6 +15,7 @@ import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.AppFont
 import com.stride.app.domain.model.AppSettings
 import com.stride.app.domain.model.CalendarMode
+import com.stride.app.domain.model.DashboardMetric
 import com.stride.app.domain.model.MapStyle
 import com.stride.app.domain.model.ServiceHealth
 import com.stride.app.domain.model.ThemeMode
@@ -50,6 +51,10 @@ class StridePreferences @Inject constructor(
         val ACCENT = stringPreferencesKey("accent")
         val AMOLED = booleanPreferencesKey("amoled")
         val FONT = stringPreferencesKey("font")
+        val LARGE_TEXT = booleanPreferencesKey("large_text")
+        val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
+        val DASHBOARD_METRIC_ORDER = stringPreferencesKey("dashboard_metric_order")
+        val DASHBOARD_VISIBLE_METRICS = stringPreferencesKey("dashboard_visible_metrics")
         val CALENDAR_MODE = stringPreferencesKey("calendar_mode")
         val FIRST_DAY = stringPreferencesKey("first_day_of_week")
         val DEFAULT_ACTIVITY = stringPreferencesKey("default_activity")
@@ -95,6 +100,13 @@ class StridePreferences @Inject constructor(
             prefs[Keys.ACCENT] = updated.accent.name
             prefs[Keys.AMOLED] = updated.amoled
             prefs[Keys.FONT] = updated.font.name
+            prefs[Keys.LARGE_TEXT] = updated.largeText
+            prefs[Keys.HIGH_CONTRAST] = updated.highContrast
+            prefs[Keys.DASHBOARD_METRIC_ORDER] = normalizeMetricOrder(updated.dashboardMetricOrder)
+                .joinToString(",") { it.name }
+            prefs[Keys.DASHBOARD_VISIBLE_METRICS] = DashboardMetric.entries
+                .filter { it in updated.dashboardVisibleMetrics }
+                .joinToString(",") { it.name }
             prefs[Keys.CALENDAR_MODE] = updated.calendarMode.name
             prefs[Keys.FIRST_DAY] = updated.firstDayOfWeek.name
             prefs[Keys.DEFAULT_ACTIVITY] = updated.defaultActivity.name
@@ -200,6 +212,15 @@ class StridePreferences @Inject constructor(
             this[Keys.GOAL] != null ||
             this[Keys.HEIGHT_CM] != null ||
             this[Keys.STATE_DATE] != null
+        val metricOrder = parseMetrics(this[Keys.DASHBOARD_METRIC_ORDER])
+        val storedVisibleMetrics = this[Keys.DASHBOARD_VISIBLE_METRICS]
+        val visibleMetrics = storedVisibleMetrics
+            ?.split(',')
+            ?.mapNotNull { name -> DashboardMetric.entries.firstOrNull { it.name == name } }
+            ?.toSet()
+            ?.takeIf { it.isNotEmpty() }
+            ?: defaults.dashboardVisibleMetrics
+
         return AppSettings(
             displayName = this[Keys.NAME] ?: defaults.displayName,
             goal = this[Keys.GOAL] ?: Constants.DEFAULT_GOAL,
@@ -211,6 +232,10 @@ class StridePreferences @Inject constructor(
             accent = enumOrDefault(this[Keys.ACCENT], defaults.accent),
             amoled = this[Keys.AMOLED] ?: defaults.amoled,
             font = enumOrDefault(this[Keys.FONT], defaults.font),
+            largeText = this[Keys.LARGE_TEXT] ?: defaults.largeText,
+            highContrast = this[Keys.HIGH_CONTRAST] ?: defaults.highContrast,
+            dashboardMetricOrder = metricOrder,
+            dashboardVisibleMetrics = visibleMetrics,
             calendarMode = enumOrDefault(this[Keys.CALENDAR_MODE], defaults.calendarMode),
             firstDayOfWeek = enumOrDefault(this[Keys.FIRST_DAY], defaults.firstDayOfWeek),
             defaultActivity = enumOrDefault(this[Keys.DEFAULT_ACTIVITY], defaults.defaultActivity),
@@ -221,6 +246,16 @@ class StridePreferences @Inject constructor(
             onboardingDone = this[Keys.ONBOARDED] ?: existingUser
         )
     }
+
+    private fun parseMetrics(value: String?): List<DashboardMetric> {
+        val parsed = value?.split(',')
+            ?.mapNotNull { name -> DashboardMetric.entries.firstOrNull { it.name == name } }
+            .orEmpty()
+        return normalizeMetricOrder(parsed)
+    }
+
+    private fun normalizeMetricOrder(metrics: List<DashboardMetric>): List<DashboardMetric> =
+        (metrics + DashboardMetric.entries).distinct()
 
     private fun Preferences.toStepState(): StepState? {
         val date = this[Keys.STATE_DATE]

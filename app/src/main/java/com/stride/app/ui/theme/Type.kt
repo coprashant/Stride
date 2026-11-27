@@ -7,6 +7,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.stride.app.R
 import com.stride.app.domain.model.AppFont
@@ -28,7 +29,7 @@ private val StrideFamily = FontFamily(
     variable(800)
 )
 
-fun strideTypography(font: AppFont): Typography {
+fun strideTypography(font: AppFont, scale: Float = 1f): Typography {
     val family = if (font == AppFont.STRIDE) StrideFamily else FontFamily.Default
     val base = Typography()
 
@@ -47,7 +48,7 @@ fun strideTypography(font: AppFont): Typography {
         fontFeatureSettings = if (tabular) "tnum" else fontFeatureSettings
     )
 
-    return Typography(
+    val typography = Typography(
         displayLarge = base.displayLarge.styled(FontWeight.ExtraBold, spacing = -1.2, tabular = true),
         displayMedium = base.displayMedium.styled(FontWeight.ExtraBold, size = 46, line = 52, spacing = -1.0, tabular = true),
         displaySmall = base.displaySmall.styled(FontWeight.Bold, spacing = -0.6, tabular = true),
@@ -64,4 +65,28 @@ fun strideTypography(font: AppFont): Typography {
         labelMedium = base.labelMedium.styled(FontWeight.Medium, line = 16, spacing = 0.3),
         labelSmall = base.labelSmall.styled(FontWeight.Medium, line = 14, spacing = 0.35)
     )
+    return if (scale == 1f) typography else typography.scaled(scale.coerceIn(1f, 1.3f))
 }
+
+private fun Typography.scaled(scale: Float): Typography = copy(
+    displayLarge = displayLarge.scaled(scale),
+    displayMedium = displayMedium.scaled(scale),
+    displaySmall = displaySmall.scaled(scale),
+    headlineLarge = headlineLarge.scaled(scale),
+    headlineMedium = headlineMedium.scaled(scale),
+    headlineSmall = headlineSmall.scaled(scale),
+    titleLarge = titleLarge.scaled(scale),
+    titleMedium = titleMedium.scaled(scale),
+    titleSmall = titleSmall.scaled(scale),
+    bodyLarge = bodyLarge.scaled(scale),
+    bodyMedium = bodyMedium.scaled(scale),
+    bodySmall = bodySmall.scaled(scale),
+    labelLarge = labelLarge.scaled(scale),
+    labelMedium = labelMedium.scaled(scale),
+    labelSmall = labelSmall.scaled(scale)
+)
+
+private fun TextStyle.scaled(scale: Float): TextStyle = copy(
+    fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
+    lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight
+)

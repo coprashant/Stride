@@ -79,7 +79,6 @@ import com.stride.app.ui.format.icon
 import com.stride.app.ui.format.labelRes
 import com.stride.app.ui.format.paceUnitLabel
 import com.stride.app.ui.format.speedUnitLabel
-import com.stride.app.ui.map.MapAttribution
 import com.stride.app.ui.map.RouteMapView
 import com.stride.app.ui.permission.AccessState
 import com.stride.app.ui.permission.openAppSettings
@@ -151,7 +150,6 @@ fun RecordScreen(
                             .height(280.dp)
                             .clip(MaterialTheme.shapes.large)
                     )
-                    MapAttribution()
                 }
             }
 

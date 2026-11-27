@@ -1,9 +1,13 @@
 package com.stride.app.ui.dashboard.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,8 +20,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.stride.app.R
@@ -54,6 +61,8 @@ private val ValueLabelHeight = 18.dp
 fun WeeklyBarChart(
     days: List<DailySteps>,
     goal: Int,
+    showTable: Boolean,
+    onShowTableChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     onDayClick: (DailySteps) -> Unit = {}
 ) {
@@ -61,64 +70,152 @@ fun WeeklyBarChart(
     val maxValue = max(days.maxOfOrNull { it.steps } ?: 0, goal).coerceAtLeast(1)
     val colors = MaterialTheme.colorScheme
 
-    Surface(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = colors.surfaceContainerLow,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.55f))
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = stringResource(R.string.weekly_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.onSurface
-                )
-                Text(
-                    text = stringResource(R.string.weekly_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant
-                )
-            }
-
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(BarAreaHeight + ValueLabelHeight)
-                ) {
-                    val y = size.height - (goal.toFloat() / maxValue) * BarAreaHeight.toPx()
-                    drawLine(
-                        color = colors.tertiary.copy(alpha = 0.7f),
-                        start = Offset(0f, y),
-                        end = Offset(size.width, y),
-                        strokeWidth = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = stringResource(R.string.weekly_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.onSurface
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false, true).forEach { table ->
+                    val selected = showTable == table
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onShowTableChange(table) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = colors.primaryContainer,
+                            selectedLabelColor = colors.onPrimaryContainer
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = selected,
+                            borderColor = colors.outlineVariant,
+                            selectedBorderColor = colors.primary
+                        ),
+                        label = {
+                            Text(
+                                stringResource(if (table) R.string.weekly_view_table else R.string.weekly_view_chart)
+                            )
+                        }
                     )
                 }
-                // Tappable daily columns aligned above their day and date labels
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    days.forEachIndexed { index, day ->
-                        DayColumn(
-                            day = day,
-                            fraction = day.steps.toFloat() / maxValue,
-                            index = index,
-                            isToday = index == days.lastIndex,
-                            mode = mode,
-                            onClick = { onDayClick(day) },
-                            modifier = Modifier.weight(1f)
+            }
+
+        }
+
+        AnimatedContent(
+            targetState = showTable,
+            transitionSpec = {
+                (fadeIn(tween(180)) + slideInVertically(tween(180)) { it / 10 }) togetherWith
+                    fadeOut(tween(120))
+            },
+            label = "weeklyChartTable"
+        ) { table ->
+            if (table) {
+                WeeklyStepsTable(days = days, mode = mode, onDayClick = onDayClick)
+            } else {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(BarAreaHeight + ValueLabelHeight)
+                    ) {
+                        val y = size.height - (goal.toFloat() / maxValue) * BarAreaHeight.toPx()
+                        drawLine(
+                            color = colors.tertiary,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = 1.5.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f))
                         )
+                    }
+                    // Tappable daily columns aligned above their day and date labels
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        days.forEachIndexed { index, day ->
+                            DayColumn(
+                                day = day,
+                                fraction = day.steps.toFloat() / maxValue,
+                                index = index,
+                                isToday = index == days.lastIndex,
+                                mode = mode,
+                                onClick = { onDayClick(day) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun WeeklyStepsTable(
+    days: List<DailySteps>,
+    mode: CalendarMode,
+    onDayClick: (DailySteps) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            TableCell(stringResource(R.string.weekly_table_day), Modifier.weight(1.4f), TextAlign.Start, true)
+            TableCell(stringResource(R.string.weekly_table_steps), Modifier.weight(1f), TextAlign.End, true)
+            TableCell(stringResource(R.string.weekly_table_goal), Modifier.weight(1f), TextAlign.End, true)
+        }
+        HorizontalDivider(color = colors.outlineVariant)
+        days.forEachIndexed { index, day ->
+            val dayLabel = day.date.ad.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) +
+                " " + Formatters.number(day.date.primaryDay(mode))
+            val steps = Formatters.groupedNumber(day.steps.toLong())
+            val goal = Formatters.groupedNumber(day.goal.toLong())
+            val description = stringResource(R.string.weekly_table_row_a11y, dayLabel, steps, goal)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        onClickLabel = stringResource(R.string.day_detail_open),
+                        role = Role.Button,
+                        onClick = { onDayClick(day) }
+                    )
+                    .semantics(mergeDescendants = true) { contentDescription = description }
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TableCell(dayLabel, Modifier.weight(1.4f), TextAlign.Start)
+                TableCell(steps, Modifier.weight(1f), TextAlign.End)
+                TableCell(goal, Modifier.weight(1f), TextAlign.End)
+            }
+            if (index < days.lastIndex) HorizontalDivider(color = colors.outlineVariant)
+        }
+    }
+}
+
+@Composable
+private fun TableCell(
+    text: String,
+    modifier: Modifier,
+    textAlign: TextAlign,
+    header: Boolean = false
+) {
+    Text(
+        text = text,
+        modifier = modifier,
+        style = if (header) MaterialTheme.typography.labelMedium else MaterialTheme.typography.bodyMedium,
+        color = if (header) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+        fontWeight = if (header) FontWeight.SemiBold else null,
+        textAlign = textAlign
+    )
 }
 
 @Composable
@@ -189,7 +286,7 @@ private fun Bar(
     val barColor = when {
         day.steps >= day.goal -> colors.tertiary
         isToday -> colors.primary
-        else -> colors.primary.copy(alpha = 0.42f)
+        else -> colors.primary
     }
 
     Column(

@@ -1,6 +1,7 @@
 package com.stride.app.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material.icons.filled.Backup
@@ -24,18 +25,23 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Route
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -52,12 +58,16 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.os.LocaleListCompat
@@ -70,10 +80,10 @@ import com.stride.app.domain.model.AccentColor
 import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.AppFont
 import com.stride.app.domain.model.CalendarMode
+import com.stride.app.domain.model.DashboardMetric
 import com.stride.app.domain.model.MapStyle
 import com.stride.app.domain.model.ThemeMode
 import com.stride.app.domain.model.UnitSystem
-import com.stride.app.ui.common.Appear
 import com.stride.app.ui.common.NoInsets
 import com.stride.app.ui.common.StrideTopBar
 import com.stride.app.ui.format.Formatters
@@ -85,6 +95,19 @@ import java.time.DayOfWeek
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
+private enum class SettingsDestination(@androidx.annotation.StringRes val titleRes: Int, val icon: ImageVector) {
+    OVERVIEW(R.string.settings_title, Icons.Filled.Settings),
+    PROFILE(R.string.settings_section_profile, Icons.Filled.Person),
+    APPEARANCE(R.string.settings_section_appearance, Icons.Filled.Palette),
+    DASHBOARD(R.string.settings_dashboard_metrics, Icons.Filled.Dashboard),
+    CALENDAR(R.string.settings_section_calendar, Icons.Filled.CalendarMonth),
+    RECORDING(R.string.settings_section_recording, Icons.Filled.Route),
+    NOTIFICATIONS(R.string.settings_section_notifications, Icons.Filled.Notifications),
+    LANGUAGE(R.string.settings_language, Icons.Filled.Translate),
+    DATA(R.string.settings_section_data, Icons.Filled.Backup),
+    ABOUT(R.string.settings_section_about, Icons.Filled.Info)
+}
+
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
@@ -94,6 +117,20 @@ fun SettingsScreen(
 ) {
     val loaded by viewModel.settings.collectAsStateWithLifecycle()
     var showReset by rememberSaveable { mutableStateOf(false) }
+    var currentPage by rememberSaveable { mutableStateOf(SettingsDestination.OVERVIEW) }
+    val pageScrollState = rememberScrollState()
+    var overviewScrollPosition by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(currentPage) {
+        if (currentPage == SettingsDestination.OVERVIEW) {
+            pageScrollState.scrollTo(overviewScrollPosition)
+        } else {
+            overviewScrollPosition = pageScrollState.value
+            pageScrollState.scrollTo(0)
+        }
+    }
+    BackHandler(enabled = currentPage != SettingsDestination.OVERVIEW) {
+        currentPage = SettingsDestination.OVERVIEW
+    }
     // Active locale check including system default language
     val isNepali = LocalConfiguration.current.locales[0].language == "ne"
     val dynamicSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
@@ -150,9 +187,12 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             StrideTopBar(
-                title = stringResource(R.string.action_settings),
+                title = stringResource(currentPage.titleRes),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = {
+                        if (currentPage == SettingsDestination.OVERVIEW) onBack()
+                        else currentPage = SettingsDestination.OVERVIEW
+                    }) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back)
@@ -171,11 +211,26 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(pageScrollState)
                 .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            verticalArrangement = Arrangement.spacedBy(
+                if (currentPage == SettingsDestination.OVERVIEW) 6.dp else 12.dp
+            )
         ) {
-            Appear(index = 0) {
+            if (currentPage == SettingsDestination.OVERVIEW) {
+                SettingsDestination.entries
+                    .filter { it != SettingsDestination.OVERVIEW }
+                    .forEach { destination ->
+                        SettingsDestinationRow(
+                            title = stringResource(destination.titleRes),
+                            icon = destination.icon,
+                            onClick = { currentPage = destination }
+                        )
+                    }
+                CreatorCreditCard()
+            }
+
+            if (currentPage == SettingsDestination.PROFILE) {
                 SettingsSection(stringResource(R.string.settings_section_profile), Icons.Filled.Person) {
                     NameField(
                         initial = settings.displayName,
@@ -238,7 +293,7 @@ fun SettingsScreen(
                 }
             }
 
-            Appear(index = 1) {
+            if (currentPage == SettingsDestination.APPEARANCE) {
                 SettingsSection(stringResource(R.string.settings_section_appearance), Icons.Filled.Palette) {
                     SettingLabel(stringResource(R.string.settings_theme))
                     ChoiceChips(
@@ -291,10 +346,95 @@ fun SettingsScreen(
                         selected = settings.font,
                         onSelect = { font -> viewModel.update { it.copy(font = font) } }
                     )
+
+                    SwitchRow(
+                        title = stringResource(R.string.settings_large_text),
+                        subtitle = stringResource(R.string.settings_large_text_desc),
+                        checked = settings.largeText,
+                        onCheckedChange = { value -> viewModel.update { it.copy(largeText = value) } }
+                    )
+                    SwitchRow(
+                        title = stringResource(R.string.settings_high_contrast),
+                        subtitle = stringResource(R.string.settings_high_contrast_desc),
+                        checked = settings.highContrast,
+                        onCheckedChange = { value -> viewModel.update { it.copy(highContrast = value) } }
+                    )
                 }
             }
 
-            Appear(index = 2) {
+            if (currentPage == SettingsDestination.DASHBOARD) {
+                SettingsSection(stringResource(R.string.settings_dashboard_metrics), Icons.Filled.Dashboard) {
+                    Text(
+                        text = stringResource(R.string.settings_dashboard_metrics_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    val order = (settings.dashboardMetricOrder + DashboardMetric.entries).distinct()
+                    order.forEachIndexed { index, metric ->
+                        val title = stringResource(
+                            when (metric) {
+                                DashboardMetric.DISTANCE -> R.string.stat_distance
+                                DashboardMetric.CALORIES -> R.string.stat_calories
+                                DashboardMetric.REMAINING -> R.string.stat_remaining
+                            }
+                        )
+                        DashboardMetricRow(
+                            title = title,
+                            subtitle = stringResource(
+                                if (metric in settings.dashboardVisibleMetrics) {
+                                    R.string.settings_metric_shown
+                                } else {
+                                    R.string.settings_metric_hidden
+                                }
+                            ),
+                            visible = metric in settings.dashboardVisibleMetrics,
+                            visibilityEnabled = metric in settings.dashboardVisibleMetrics ||
+                                settings.dashboardVisibleMetrics.size > 1,
+                            canMoveUp = index > 0,
+                            canMoveDown = index < order.lastIndex,
+                            moveUpLabel = stringResource(R.string.settings_metric_move_up, title),
+                            moveDownLabel = stringResource(R.string.settings_metric_move_down, title),
+                            onMoveUp = {
+                                viewModel.update { current ->
+                                    val currentOrder = (current.dashboardMetricOrder + DashboardMetric.entries).distinct()
+                                    val moved = currentOrder.toMutableList()
+                                    val from = moved.indexOf(metric)
+                                    if (from > 0) {
+                                        val item = moved.removeAt(from)
+                                        moved.add(from - 1, item)
+                                    }
+                                    current.copy(dashboardMetricOrder = moved)
+                                }
+                            },
+                            onMoveDown = {
+                                viewModel.update { current ->
+                                    val currentOrder = (current.dashboardMetricOrder + DashboardMetric.entries).distinct()
+                                    val moved = currentOrder.toMutableList()
+                                    val from = moved.indexOf(metric)
+                                    if (from >= 0 && from < moved.lastIndex) {
+                                        val item = moved.removeAt(from)
+                                        moved.add(from + 1, item)
+                                    }
+                                    current.copy(dashboardMetricOrder = moved)
+                                }
+                            },
+                            onVisibilityChange = { visible ->
+                                viewModel.update { current ->
+                                    val updated = if (visible) {
+                                        current.dashboardVisibleMetrics + metric
+                                    } else {
+                                        current.dashboardVisibleMetrics - metric
+                                    }
+                                    if (updated.isEmpty()) current
+                                    else current.copy(dashboardVisibleMetrics = updated)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (currentPage == SettingsDestination.CALENDAR) {
                 SettingsSection(stringResource(R.string.settings_section_calendar), Icons.Filled.CalendarMonth) {
                     SettingLabel(
                         title = stringResource(R.string.settings_calendar),
@@ -333,7 +473,7 @@ fun SettingsScreen(
                 }
             }
 
-            Appear(index = 3) {
+            if (currentPage == SettingsDestination.RECORDING) {
                 SettingsSection(stringResource(R.string.settings_section_recording), Icons.Filled.Route) {
                     SettingLabel(stringResource(R.string.settings_default_activity))
                     ChoiceChips(
@@ -366,20 +506,6 @@ fun SettingsScreen(
                         onCheckedChange = { value -> viewModel.update { it.copy(darkMap = value) } }
                     )
                 }
-            }
-
-            Appear(index = 4) {
-                SettingsSection(stringResource(R.string.settings_section_notifications), Icons.Filled.Notifications) {
-                    SwitchRow(
-                        title = stringResource(R.string.settings_goal_alert),
-                        subtitle = stringResource(R.string.settings_goal_alert_desc),
-                        checked = settings.goalAlert,
-                        onCheckedChange = { value -> viewModel.update { it.copy(goalAlert = value) } }
-                    )
-                }
-            }
-
-            Appear(index = 5) {
                 SettingsSection(stringResource(R.string.keep_settings_section), Icons.Filled.BatteryChargingFull) {
                     Text(
                         text = stringResource(R.string.keep_settings_body),
@@ -400,7 +526,18 @@ fun SettingsScreen(
                 }
             }
 
-            Appear(index = 6) {
+            if (currentPage == SettingsDestination.NOTIFICATIONS) {
+                SettingsSection(stringResource(R.string.settings_section_notifications), Icons.Filled.Notifications) {
+                    SwitchRow(
+                        title = stringResource(R.string.settings_goal_alert),
+                        subtitle = stringResource(R.string.settings_goal_alert_desc),
+                        checked = settings.goalAlert,
+                        onCheckedChange = { value -> viewModel.update { it.copy(goalAlert = value) } }
+                    )
+                }
+            }
+
+            if (currentPage == SettingsDestination.LANGUAGE) {
                 SettingsSection(stringResource(R.string.settings_language), Icons.Filled.Translate) {
                     ChoiceChips(
                         options = listOf(
@@ -415,7 +552,7 @@ fun SettingsScreen(
                 }
             }
 
-            Appear(index = 7) {
+            if (currentPage == SettingsDestination.DATA) {
                 SettingsSection(stringResource(R.string.settings_section_data), Icons.Filled.Backup) {
                     Text(
                         text = stringResource(R.string.settings_data_body),
@@ -454,7 +591,7 @@ fun SettingsScreen(
                 }
             }
 
-            Appear(index = 8) {
+            if (currentPage == SettingsDestination.ABOUT) {
                 SettingsSection(stringResource(R.string.settings_section_about), Icons.Filled.Info) {
                     Text(
                         text = stringResource(R.string.app_name) + "  " +
@@ -471,7 +608,7 @@ fun SettingsScreen(
                         shape = actionShape,
                         border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
                             brush = androidx.compose.ui.graphics.SolidColor(
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                MaterialTheme.colorScheme.outlineVariant
                             )
                         ),
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
@@ -488,7 +625,7 @@ fun SettingsScreen(
                         shape = actionShape,
                         border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
                             brush = androidx.compose.ui.graphics.SolidColor(
-                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                MaterialTheme.colorScheme.outlineVariant
                             )
                         ),
                         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
@@ -501,7 +638,7 @@ fun SettingsScreen(
                         shape = actionShape,
                         border = ButtonDefaults.outlinedButtonBorder(enabled = true).copy(
                             brush = androidx.compose.ui.graphics.SolidColor(
-                                MaterialTheme.colorScheme.error.copy(alpha = 0.45f)
+                                MaterialTheme.colorScheme.error
                             )
                         ),
                         colors = ButtonDefaults.outlinedButtonColors(
@@ -513,11 +650,6 @@ fun SettingsScreen(
                         Text(text = stringResource(R.string.settings_reset))
                     }
                 }
-            }
-
-            // Creator card anchored at the bottom of settings
-            Appear(index = 9) {
-                CreatorCreditCard()
             }
 
             Spacer(modifier = Modifier.navigationBarsPadding().height(28.dp))
@@ -543,6 +675,42 @@ fun SettingsScreen(
                     Text(text = stringResource(R.string.action_cancel))
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun SettingsDestinationRow(
+    title: String,
+    icon: ImageVector,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -573,7 +741,7 @@ private fun NameField(initial: String, onSave: (String) -> Unit) {
         singleLine = true,
         shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
-            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
+            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
             focusedBorderColor = MaterialTheme.colorScheme.primary
         ),
         modifier = Modifier.fillMaxWidth()

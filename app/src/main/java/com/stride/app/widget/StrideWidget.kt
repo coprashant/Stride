@@ -1,16 +1,23 @@
 package com.stride.app.widget
 
 import android.content.Context
-import androidx.compose.runtime.Composable
+import android.content.Intent
+import android.os.Build
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.LocalSize
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.LinearProgressIndicator
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -26,30 +33,33 @@ import androidx.glance.layout.padding
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.stride.app.MainActivity
 import com.stride.app.R
-import com.stride.app.domain.model.DualDate
 import com.stride.app.domain.model.ThemeMode
 import com.stride.app.ui.format.Formatters
-import com.stride.app.ui.format.primaryMedium
 import com.stride.app.ui.theme.Palette
+import com.stride.app.ui.theme.withHighContrast
 import java.util.Locale
 
-class StrideWidget : GlanceAppWidget() {
+enum class WidgetSize { SMALL, MEDIUM, LARGE }
 
-    // Load widget data
+open class StrideWidget(private val widgetSize: WidgetSize = WidgetSize.MEDIUM) : GlanceAppWidget() {
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-        val data = WidgetDataLoader.load(context) { date: DualDate, settings ->
-            date.primaryMedium(settings.calendarMode, locale)
-        }
+        val data = WidgetDataLoader.load(context, locale)
         provideContent {
-            WidgetContent(context, data)
+            WidgetContent(context, data, widgetSize)
         }
     }
 }
+
+class SmallStrideWidget : StrideWidget(WidgetSize.SMALL)
+
+class LargeStrideWidget : StrideWidget(WidgetSize.LARGE)
 
 private class WidgetColors(
     val background: ColorProvider,
@@ -64,16 +74,38 @@ private class WidgetColors(
     val onAccentContainer: ColorProvider
 )
 
-// Map theme colors
-private fun widgetColors(data: WidgetData): WidgetColors {
-    val s = data.settings
-    val light = Palette.scheme(s.accent, dark = false, amoled = false)
-    val dark = Palette.scheme(s.accent, dark = true, amoled = s.amoled)
+private fun widgetColors(context: Context, data: WidgetData): WidgetColors {
+    val settings = data.settings
+    val supportsDynamic = settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val light = if (supportsDynamic) {
+        dynamicLightColorScheme(context)
+    } else {
+        Palette.scheme(settings.accent, dark = false, amoled = false)
+    }
+    val dark = if (supportsDynamic) {
+        dynamicDarkColorScheme(context).let { scheme ->
+            if (settings.amoled) {
+                scheme.copy(
+                    background = Color.Black,
+                    surface = Color.Black,
+                    surfaceDim = Color.Black,
+                    surfaceContainerLowest = Color.Black,
+                    surfaceContainerLow = Color(0xFF090B0A)
+                )
+            } else {
+                scheme
+            }
+        }
+    } else {
+        Palette.scheme(settings.accent, dark = true, amoled = settings.amoled)
+    }
+    val lightScheme = if (settings.highContrast) light.withHighContrast() else light
+    val darkScheme = if (settings.highContrast) dark.withHighContrast() else dark
 
-    fun pick(selector: (androidx.compose.material3.ColorScheme) -> Color): ColorProvider = when (s.themeMode) {
-        ThemeMode.LIGHT -> androidx.glance.color.ColorProvider(day = selector(light), night = selector(light))
-        ThemeMode.DARK -> androidx.glance.color.ColorProvider(day = selector(dark), night = selector(dark))
-        ThemeMode.SYSTEM -> androidx.glance.color.ColorProvider(day = selector(light), night = selector(dark))
+    fun pick(selector: (ColorScheme) -> Color): ColorProvider = when (settings.themeMode) {
+        ThemeMode.LIGHT -> androidx.glance.color.ColorProvider(day = selector(lightScheme), night = selector(lightScheme))
+        ThemeMode.DARK -> androidx.glance.color.ColorProvider(day = selector(darkScheme), night = selector(darkScheme))
+        ThemeMode.SYSTEM -> androidx.glance.color.ColorProvider(day = selector(lightScheme), night = selector(darkScheme))
     }
 
     return WidgetColors(
@@ -90,167 +122,299 @@ private fun widgetColors(data: WidgetData): WidgetColors {
     )
 }
 
-@Composable
-private fun WidgetContent(context: Context, data: WidgetData) {
-    val c = widgetColors(data)
-    val units = data.settings.units
-    val stepsText = Formatters.groupedNumber(data.steps.toLong())
-    val goalText = Formatters.groupedNumber(data.goal.toLong())
-    val safeProgress = data.progress.coerceIn(0f, 1f)
-    val isGoalReached = data.progress >= 1f
-    val percent = (data.progress * 100).toInt()
-    val unitLabel = context.getString(
-        if (units == com.stride.app.domain.model.UnitSystem.METRIC) R.string.unit_km else R.string.unit_mi
-    )
-    val distanceText = "${Formatters.distanceValue(data.distanceMeters, units)} $unitLabel"
-    val caloriesText = "${Formatters.groupedNumber(data.calories.toLong())} ${context.getString(R.string.unit_kcal)}"
-
-    // Highlight progress when goal is met
-    val activeProgressColor = if (isGoalReached) c.accent else c.primary
-    val goalSummaryColor = if (isGoalReached) c.accent else c.muted
+@androidx.compose.runtime.Composable
+private fun WidgetContent(context: Context, data: WidgetData, widgetSize: WidgetSize) {
+    val colors = widgetColors(context, data)
+    val size = LocalSize.current
+    val compact = size.width < 220.dp || size.height < 160.dp
+    val padding = if (compact) 10.dp else 14.dp
 
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
-            .background(c.background)
+            .background(colors.background)
             .cornerRadius(24.dp)
-            .padding(16.dp)
-            .clickable(actionStartActivity<MainActivity>()),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable(actionStartActivity<MainActivity>())
+            .padding(padding),
+        verticalAlignment = if (widgetSize == WidgetSize.LARGE) Alignment.Top else Alignment.CenterVertically
     ) {
-        // Header row
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        when (widgetSize) {
+            WidgetSize.SMALL -> SmallContent(context, data, colors, compact)
+            WidgetSize.MEDIUM -> MediumContent(context, data, colors, compact)
+            WidgetSize.LARGE -> LargeContent(context, data, colors)
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun SmallContent(context: Context, data: WidgetData, colors: WidgetColors, compact: Boolean) {
+    Header(context, data, colors, compact, showDate = false)
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    StepsValue(context, data.steps, colors, compact, small = true)
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    ProgressBar(data, colors, compact)
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    Text(
+        text = context.getString(R.string.widget_percent, (data.progress * 100).toInt()),
+        maxLines = 1,
+        style = TextStyle(color = colors.muted, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+    )
+}
+
+@androidx.compose.runtime.Composable
+private fun MediumContent(context: Context, data: WidgetData, colors: WidgetColors, compact: Boolean) {
+    Header(context, data, colors, compact, showDate = !compact)
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    StepsValue(context, data.steps, colors, compact)
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    ProgressBar(data, colors, compact)
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    Text(
+        text = goalSummary(context, data),
+        maxLines = 1,
+        style = TextStyle(color = colors.muted, fontSize = 11.sp)
+    )
+    Spacer(modifier = GlanceModifier.height(if (compact) 4.dp else 8.dp))
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        StatPill(
+            text = distanceText(context, data),
+            backgroundColor = colors.pillBackground,
+            textColor = colors.onPill,
+            compact = compact
+        )
+        Spacer(modifier = GlanceModifier.width(4.dp))
+        StatPill(
+            text = caloriesText(context, data),
+            backgroundColor = colors.pillBackground,
+            textColor = colors.onPill,
+            compact = compact
+        )
+        Spacer(modifier = GlanceModifier.defaultWeight())
+        RecordButton(context.getString(R.string.widget_record), colors)
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun LargeContent(context: Context, data: WidgetData, colors: WidgetColors) {
+    Header(context, data, colors, compact = false, showDate = true)
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        StepsValue(context, data.steps, colors, compact = false)
+        Spacer(modifier = GlanceModifier.defaultWeight())
+        StatPill(
+            text = context.getString(R.string.widget_streak, Formatters.number(data.streak)),
+            backgroundColor = colors.accentContainer,
+            textColor = colors.onAccentContainer,
+            compact = false
+        )
+    }
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    ProgressBar(data, colors, compact = false)
+    Spacer(modifier = GlanceModifier.height(3.dp))
+    Text(
+        text = goalSummary(context, data),
+        maxLines = 1,
+        style = TextStyle(color = colors.muted, fontSize = 11.sp)
+    )
+    Spacer(modifier = GlanceModifier.height(5.dp))
+    Text(
+        text = context.getString(R.string.widget_weekly_title),
+        maxLines = 1,
+        style = TextStyle(color = colors.onBackground, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+    )
+    Spacer(modifier = GlanceModifier.height(2.dp))
+
+    val maximum = data.week.maxOfOrNull { it.steps }?.coerceAtLeast(1) ?: 1
+    data.week.forEach { day ->
+        Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = context.getString(R.string.widget_title),
+                text = day.label,
                 maxLines = 1,
-                style = TextStyle(
-                    color = c.primary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                modifier = GlanceModifier.width(24.dp),
+                style = TextStyle(color = colors.muted, fontSize = 10.sp)
             )
+            LinearProgressIndicator(
+                progress = (day.steps.toFloat() / maximum).coerceIn(0f, 1f),
+                modifier = GlanceModifier.defaultWeight().height(4.dp).cornerRadius(2.dp),
+                color = colors.primary,
+                backgroundColor = colors.track
+            )
+            Text(
+                text = Formatters.groupedNumber(day.steps.toLong()),
+                maxLines = 1,
+                modifier = GlanceModifier.width(42.dp).padding(start = 4.dp),
+                style = TextStyle(color = colors.onBackground, fontSize = 10.sp, textAlign = TextAlign.End)
+            )
+        }
+    }
+
+    Spacer(modifier = GlanceModifier.height(4.dp))
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(modifier = GlanceModifier.defaultWeight())
+        RecordButton(context.getString(R.string.widget_record), colors)
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun Header(
+    context: Context,
+    data: WidgetData,
+    colors: WidgetColors,
+    compact: Boolean,
+    showDate: Boolean
+) {
+    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = context.getString(R.string.widget_title),
+            maxLines = 1,
+            style = TextStyle(
+                color = colors.primary,
+                fontSize = if (compact) 11.sp else 13.sp,
+                fontWeight = FontWeight.Bold
+            )
+        )
+        if (showDate) {
             Spacer(modifier = GlanceModifier.defaultWeight())
             Text(
                 text = data.dateText,
                 maxLines = 1,
-                style = TextStyle(
-                    color = c.muted,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            )
-        }
-
-        Spacer(modifier = GlanceModifier.height(8.dp))
-
-        // Steps and streak pill
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stepsText,
-                maxLines = 1,
-                style = TextStyle(
-                    color = c.onBackground,
-                    fontSize = 34.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            Spacer(modifier = GlanceModifier.width(8.dp))
-            Text(
-                text = context.getString(R.string.widget_steps_label),
-                maxLines = 1,
-                style = TextStyle(
-                    color = c.muted,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            )
-            Spacer(modifier = GlanceModifier.defaultWeight())
-            if (data.streak > 0) {
-                StatPill(
-                    text = context.getString(R.string.widget_streak, Formatters.number(data.streak)),
-                    backgroundColor = c.accentContainer,
-                    textColor = c.onAccentContainer,
-                    bold = true
-                )
-            }
-        }
-
-        Spacer(modifier = GlanceModifier.height(10.dp))
-
-        // Goal progress bar
-        LinearProgressIndicator(
-            progress = safeProgress,
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .cornerRadius(4.dp),
-            color = activeProgressColor,
-            backgroundColor = c.track
-        )
-
-        Spacer(modifier = GlanceModifier.height(6.dp))
-
-        Text(
-            text = context.getString(R.string.widget_goal_percent, percent, goalText),
-            maxLines = 1,
-            style = TextStyle(
-                color = goalSummaryColor,
-                fontSize = 12.sp,
-                fontWeight = if (isGoalReached) FontWeight.Bold else FontWeight.Normal
-            )
-        )
-
-        Spacer(modifier = GlanceModifier.height(10.dp))
-
-        // Stat pills row
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            StatPill(
-                text = distanceText,
-                backgroundColor = c.pillBackground,
-                textColor = c.onPill
-            )
-            Spacer(modifier = GlanceModifier.width(8.dp))
-            StatPill(
-                text = caloriesText,
-                backgroundColor = c.pillBackground,
-                textColor = c.onPill
+                style = TextStyle(color = colors.muted, fontSize = 11.sp)
             )
         }
     }
 }
 
-// Rounded container for compact metrics
-@Composable
+@androidx.compose.runtime.Composable
+private fun StepsValue(
+    context: Context,
+    steps: Int,
+    colors: WidgetColors,
+    compact: Boolean,
+    small: Boolean = false
+) {
+    val text = Formatters.groupedNumber(steps.toLong())
+    val size = if (small) {
+        when {
+            text.length > 7 -> 14.sp
+            text.length > 5 -> 17.sp
+            text.length > 4 -> 20.sp
+            else -> 24.sp
+        }
+    } else {
+        when {
+            text.length > 7 -> 20.sp
+            text.length > 5 -> 24.sp
+            compact -> 28.sp
+            else -> 34.sp
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = text,
+            maxLines = 1,
+            style = TextStyle(color = colors.onBackground, fontSize = size, fontWeight = FontWeight.Bold)
+        )
+        Spacer(modifier = GlanceModifier.width(5.dp))
+        Text(
+            text = context.getString(R.string.widget_steps_label),
+            maxLines = 1,
+            style = TextStyle(color = colors.muted, fontSize = 11.sp)
+        )
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun ProgressBar(data: WidgetData, colors: WidgetColors, compact: Boolean) {
+    val goalReached = data.progress >= 1f
+    LinearProgressIndicator(
+        progress = data.progress,
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .height(if (compact) 6.dp else 8.dp)
+            .cornerRadius(if (compact) 3.dp else 4.dp),
+        color = if (goalReached) colors.accent else colors.primary,
+        backgroundColor = colors.track
+    )
+}
+
+private fun goalSummary(context: Context, data: WidgetData): String =
+    if (data.progress >= 1f) {
+        context.getString(R.string.widget_goal_reached)
+    } else {
+        context.getString(
+            R.string.widget_goal_percent,
+            (data.progress * 100).toInt(),
+            Formatters.groupedNumber(data.goal.toLong())
+        )
+    }
+
+private fun distanceText(context: Context, data: WidgetData): String {
+    val unit = context.getString(
+        if (data.settings.units == com.stride.app.domain.model.UnitSystem.METRIC) {
+            R.string.unit_km
+        } else {
+            R.string.unit_mi
+        }
+    )
+    return "${Formatters.distanceValue(data.distanceMeters, data.settings.units)} $unit"
+}
+
+private fun caloriesText(context: Context, data: WidgetData): String =
+    "${Formatters.groupedNumber(data.calories.toLong())} ${context.getString(R.string.unit_kcal)}"
+
+@androidx.compose.runtime.Composable
+private fun RecordButton(label: String, colors: WidgetColors) {
+    Box(
+        modifier = GlanceModifier
+            .background(colors.accentContainer)
+            .cornerRadius(12.dp)
+            .clickable(actionRunCallback<OpenRecordFromWidgetAction>())
+            .padding(horizontal = 9.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            maxLines = 1,
+            style = TextStyle(color = colors.onAccentContainer, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        )
+    }
+}
+
+class OpenRecordFromWidgetAction : ActionCallback {
+    override suspend fun onAction(
+        context: Context,
+        glanceId: GlanceId,
+        parameters: androidx.glance.action.ActionParameters
+    ) {
+        context.startActivity(
+            Intent(context, MainActivity::class.java).apply {
+                putExtra(MainActivity.EXTRA_OPEN_RECORD_FROM_WIDGET, true)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+        )
+    }
+}
+
+@androidx.compose.runtime.Composable
 private fun StatPill(
     text: String,
     backgroundColor: ColorProvider,
     textColor: ColorProvider,
-    bold: Boolean = false
+    compact: Boolean
 ) {
     Box(
         modifier = GlanceModifier
             .background(backgroundColor)
             .cornerRadius(12.dp)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .padding(horizontal = if (compact) 6.dp else 10.dp, vertical = 5.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
             maxLines = 1,
-            style = TextStyle(
-                color = textColor,
-                fontSize = 12.sp,
-                fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium
-            )
+            style = TextStyle(color = textColor, fontSize = if (compact) 10.sp else 12.sp, fontWeight = FontWeight.Medium)
         )
     }
 }

@@ -14,6 +14,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stride.app.domain.model.ThemeMode
@@ -27,10 +29,12 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
 
     private val appViewModel: AppViewModel by viewModels()
+    private var openRecordFromWidget by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        openRecordFromWidget = intent.getBooleanExtra(EXTRA_OPEN_RECORD_FROM_WIDGET, false)
         setContent {
             val loaded by appViewModel.settings.collectAsStateWithLifecycle()
             val settings = loaded
@@ -67,11 +71,23 @@ class MainActivity : AppCompatActivity() {
                         StrideApp(
                             settings = settings,
                             darkTheme = dark,
-                            bsAvailable = appViewModel.bsAvailable
+                            bsAvailable = appViewModel.bsAvailable,
+                            openRecordFromWidget = openRecordFromWidget,
+                            onWidgetActionHandled = { openRecordFromWidget = false }
                         )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openRecordFromWidget = intent.getBooleanExtra(EXTRA_OPEN_RECORD_FROM_WIDGET, false)
+    }
+
+    companion object {
+        const val EXTRA_OPEN_RECORD_FROM_WIDGET = "com.stride.app.OPEN_RECORD_FROM_WIDGET"
     }
 }

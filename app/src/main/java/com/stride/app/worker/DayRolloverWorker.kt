@@ -12,6 +12,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.stride.app.core.Constants
 import com.stride.app.domain.repository.StepRepository
+import com.stride.app.widget.WidgetUpdater
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.util.concurrent.TimeUnit
@@ -23,12 +24,14 @@ import kotlinx.coroutines.CancellationException
 class DayRolloverWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val stepRepository: StepRepository
+    private val stepRepository: StepRepository,
+    private val widgetUpdater: WidgetUpdater
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         return try {
             stepRepository.ensureTodayRow()
+            widgetUpdater.refresh(force = true)
             Result.success()
         } catch (error: CancellationException) {
             throw error

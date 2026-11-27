@@ -50,6 +50,8 @@ class WidgetUpdater @Inject constructor(
         lastUpdate = SystemClock.elapsedRealtime()
         try {
             StrideWidget().updateAll(context)
+            SmallStrideWidget().updateAll(context)
+            LargeStrideWidget().updateAll(context)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {

@@ -1,0 +1,7 @@
+<resources>
+    <color name="notification_surface">#1D2925</color>
+    <color name="notification_on_surface">#EAF4F0</color>
+    <color name="notification_muted">#B4C3BD</color>
+    <color name="notification_accent">#5CD4C2</color>
+    <color name="notification_track">#40534D</color>
+</resources>

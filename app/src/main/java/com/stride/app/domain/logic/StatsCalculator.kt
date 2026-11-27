@@ -24,14 +24,37 @@ object StatsCalculator {
         StatsPeriod.YEAR -> DateRange(today.withDayOfYear(1), today)
     }
 
+    fun comparisonRange(
+        period: StatsPeriod,
+        today: LocalDate,
+        firstDay: DayOfWeek = DayOfWeek.SUNDAY
+    ): DateRange? = when (period) {
+        StatsPeriod.WEEK -> {
+            val current = range(period, today, firstDay)
+            DateRange(current.start.minusDays(7), current.end.minusDays(7))
+        }
+        StatsPeriod.MONTH -> {
+            val previousMonth = today.minusMonths(1)
+            val start = previousMonth.withDayOfMonth(1)
+            val end = start.withDayOfMonth(minOf(today.dayOfMonth, start.lengthOfMonth()))
+            DateRange(start, end)
+        }
+        StatsPeriod.YEAR -> null
+    }
+
     fun calculate(
         activities: List<Activity>,
         history: List<DailySteps>,
         period: StatsPeriod,
         today: LocalDate,
         firstDay: DayOfWeek = DayOfWeek.SUNDAY
+    ): PeriodStats = calculate(activities, history, range(period, today, firstDay))
+
+    fun calculate(
+        activities: List<Activity>,
+        history: List<DailySteps>,
+        range: DateRange
     ): PeriodStats {
-        val range = range(period, today, firstDay)
         val inRange = activities.filter { it.date.ad in range }
         return PeriodStats(
             activityCount = inRange.size,

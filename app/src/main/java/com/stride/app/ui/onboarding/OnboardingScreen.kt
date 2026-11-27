@@ -355,7 +355,7 @@ private fun PrivacyPoint(icon: ImageVector, title: String, body: String) {
         ) {
             IconBadge(
                 icon = icon,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 background = MaterialTheme.colorScheme.primaryContainer
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -608,7 +608,7 @@ private fun ReadyStep(form: OnboardingForm, viewModel: OnboardingViewModel) {
         ) {
             IconBadge(
                 icon = Icons.AutoMirrored.Filled.DirectionsWalk,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 background = MaterialTheme.colorScheme.primaryContainer
             )
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -644,7 +644,7 @@ private fun ReadyStep(form: OnboardingForm, viewModel: OnboardingViewModel) {
                 IconBadge(
                     icon = Icons.Filled.BatteryAlert,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    background = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.25f)
+                    background = MaterialTheme.colorScheme.tertiaryContainer
                 )
                 Text(
                     text = stringResource(R.string.onb_oem_note, viewModel.oem.label),

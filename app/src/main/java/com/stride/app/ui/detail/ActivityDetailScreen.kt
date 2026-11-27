@@ -57,7 +57,6 @@ import com.stride.app.ui.common.StrideTopBar
 import com.stride.app.ui.format.LocalCalendarMode
 import com.stride.app.ui.format.primaryFull
 import com.stride.app.ui.format.secondaryFull
-import com.stride.app.ui.map.MapAttribution
 import com.stride.app.ui.format.Formatters
 import com.stride.app.ui.format.LocalUnitSystem
 import com.stride.app.ui.format.displayTitle
@@ -196,7 +195,6 @@ fun ActivityDetailScreen(
                         .height(280.dp)
                         .clip(RoundedCornerShape(20.dp))
                 )
-                MapAttribution()
 
                 FilledTonalButton(
                     onClick = { onOpenShareCard(activity.id) },

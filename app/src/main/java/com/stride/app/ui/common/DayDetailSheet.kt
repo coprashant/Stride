@@ -115,7 +115,7 @@ fun DayDetailSheet(detail: DayDetail, onDismiss: () -> Unit) {
                     Surface(
                         shape = CircleShape,
                         color = colors.primaryContainer,
-                        border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.3f))
+                        border = BorderStroke(1.dp, colors.outlineVariant)
                     ) {
                         Text(
                             text = stringResource(R.string.day_detail_today),
@@ -151,7 +151,7 @@ fun DayDetailSheet(detail: DayDetail, onDismiss: () -> Unit) {
                         .fillMaxWidth()
                         .height(10.dp)
                         .clip(CircleShape)
-                        .background(colors.surfaceContainerHighest.copy(alpha = 0.7f))
+                        .background(colors.outlineVariant)
                         .drawBehind {
                             drawRoundRect(
                                 color = barColor,

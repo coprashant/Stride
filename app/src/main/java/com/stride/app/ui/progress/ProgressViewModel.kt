@@ -8,6 +8,8 @@ import com.stride.app.core.dispatcher.DispatcherProvider
 import com.stride.app.domain.logic.AchievementEvaluator
 import com.stride.app.domain.logic.CalendarMonthBuilder
 import com.stride.app.domain.logic.PersonalRecordsCalculator
+import com.stride.app.domain.logic.ProgressTrendCalculator
+import com.stride.app.domain.logic.ProgressTrendPoint
 import com.stride.app.domain.logic.StatsCalculator
 import com.stride.app.domain.logic.StreakCalculator
 import com.stride.app.domain.model.Achievement
@@ -59,7 +61,10 @@ data class ProgressUiState(
     val isLoading: Boolean = true,
     val streak: StreakInfo = StreakInfo(0, 0),
     val period: StatsPeriod = StatsPeriod.WEEK,
+    val stepGoal: Int = 10_000,
     val stats: PeriodStats = PeriodStats(0, 0.0, 0L, 0.0, 0, 0L),
+    val previousStats: PeriodStats = PeriodStats(0, 0.0, 0L, 0.0, 0, 0L),
+    val trend: List<ProgressTrendPoint> = emptyList(),
     val calendarMode: CalendarMode = CalendarMode.AD,
     val firstDay: DayOfWeek = DayOfWeek.SUNDAY,
     val calendar: CalendarMonth? = null,
@@ -85,6 +90,8 @@ class ProgressViewModel @Inject constructor(
     private val streakCache = Cached<StreakInfo>()
     private val stepsByDateCache = Cached<Map<LocalDate, DailySteps>>()
     private val statsCache = Cached<PeriodStats>()
+    private val trendCache = Cached<List<ProgressTrendPoint>>()
+    private val previousStatsCache = Cached<PeriodStats>()
     private val calendarCache = Cached<CalendarMonth?>()
     private val recordsCache = Cached<PersonalRecords>()
     private val achievementsCache = Cached<List<Achievement>>()
@@ -107,6 +114,7 @@ class ProgressViewModel @Inject constructor(
             shift(today.year, today.monthValue, offset)
         }
         val firstDay = settings.firstDayOfWeek
+        val comparisonRange = StatsCalculator.comparisonRange(selectedPeriod, today, firstDay)
 
         // Each part is rebuilt only when its own inputs change
         val streak = streakCache.get(history, today) { StreakCalculator.calculate(history, today) }
@@ -116,9 +124,24 @@ class ProgressViewModel @Inject constructor(
             isLoading = false,
             streak = streak,
             period = selectedPeriod,
+            stepGoal = settings.goal,
             stats = statsCache.get(activities, history, selectedPeriod, today, firstDay) {
                 StatsCalculator.calculate(activities, history, selectedPeriod, today, firstDay)
             },
+            trend = trendCache.get(activities, history, selectedPeriod, today, firstDay) {
+                ProgressTrendCalculator.calculate(
+                    activities = activities,
+                    history = history,
+                    period = selectedPeriod,
+                    today = today,
+                    firstDay = firstDay
+                )
+            },
+            previousStats = comparisonRange?.let { range ->
+                previousStatsCache.get(activities, history, range) {
+                    StatsCalculator.calculate(activities, history, range)
+                }
+            } ?: PeriodStats(0, 0.0, 0L, 0.0, 0, 0L),
             calendarMode = mode,
             firstDay = firstDay,
             calendar = calendarCache.get(stepsByDate, mode, year, month, today, settings.goal, firstDay) {

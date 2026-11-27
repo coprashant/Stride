@@ -7,10 +7,14 @@ import com.stride.app.data.local.prefs.StridePreferences
 import com.stride.app.domain.logic.StreakCalculator
 import com.stride.app.domain.model.AppSettings
 import com.stride.app.domain.repository.StepRepository
+import com.stride.app.ui.format.Formatters
+import com.stride.app.ui.format.primaryDay
+import com.stride.app.ui.format.primaryMedium
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import java.util.Locale
 import kotlinx.coroutines.flow.first
 
 @EntryPoint
@@ -21,12 +25,18 @@ interface WidgetEntryPoint {
     fun dateProvider(): AdDateProvider
 }
 
+data class WidgetDay(
+    val steps: Int,
+    val label: String
+)
+
 data class WidgetData(
     val steps: Int,
     val goal: Int,
     val distanceMeters: Double,
     val calories: Int,
     val streak: Int,
+    val week: List<WidgetDay>,
     val settings: AppSettings,
     val dateText: String
 ) {
@@ -36,11 +46,13 @@ data class WidgetData(
 // The widget reads saved data directly so it keeps working without a network
 object WidgetDataLoader {
 
-    suspend fun load(context: Context, dateText: (com.stride.app.domain.model.DualDate, AppSettings) -> String): WidgetData {
+    suspend fun load(context: Context, locale: Locale): WidgetData {
         val entry = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
         val settings = entry.preferences().currentSettings()
-        val today = entry.stepRepository().observeToday().first()
-        val history = entry.stepRepository().observeHistory().first()
+        val stepRepository = entry.stepRepository()
+        val today = stepRepository.observeToday().first()
+        val history = stepRepository.observeHistory().first()
+        val recentDays = stepRepository.observeLastDays(7).first()
         val streak = StreakCalculator.calculate(history, entry.dateProvider().today())
 
         return WidgetData(
@@ -49,8 +61,14 @@ object WidgetDataLoader {
             distanceMeters = FitnessEstimator.distanceMeters(today.steps, settings.profile),
             calories = FitnessEstimator.calories(today.steps, settings.profile),
             streak = streak.current,
+            week = recentDays.map { day ->
+                WidgetDay(
+                    steps = day.steps,
+                    label = Formatters.number(day.date.primaryDay(settings.calendarMode))
+                )
+            },
             settings = settings,
-            dateText = dateText(today.date, settings)
+            dateText = today.date.primaryMedium(settings.calendarMode, locale)
         )
     }
 }

@@ -184,6 +184,7 @@ class ProgressViewModelTest {
         override suspend fun addPoint(id: Long, point: RoutePoint) = error("Unused in calendar tests")
         override suspend fun pause(id: Long) = error("Unused in calendar tests")
         override suspend fun resume(id: Long) = error("Unused in calendar tests")
+        override suspend fun resumeAfterInterruption(id: Long) = error("Unused in calendar tests")
         override suspend fun finish(id: Long, weightKg: Int, endTimeOverride: Long?) =
             error("Unused in calendar tests")
         override suspend fun rename(id: Long, title: String) = error("Unused in calendar tests")

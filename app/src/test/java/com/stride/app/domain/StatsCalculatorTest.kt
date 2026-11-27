@@ -35,4 +35,21 @@ class StatsCalculatorTest {
         assertEquals(LocalDate.of(2026, 11, 1), StatsCalculator.range(StatsPeriod.MONTH, sunday).start)
         assertEquals(LocalDate.of(2026, 1, 1), StatsCalculator.range(StatsPeriod.YEAR, sunday).start)
     }
+
+    @Test
+    fun weeklyComparisonMatchesTheCurrentWeekToDate() {
+        val range = StatsCalculator.comparisonRange(StatsPeriod.WEEK, sunday, DayOfWeek.MONDAY)
+        assertEquals(LocalDate.of(2026, 11, 2), range?.start)
+        assertEquals(LocalDate.of(2026, 11, 8), range?.end)
+    }
+
+    @Test
+    fun monthlyComparisonClampsToPreviousMonthLength() {
+        val range = StatsCalculator.comparisonRange(
+            StatsPeriod.MONTH,
+            LocalDate.of(2026, 3, 31)
+        )
+        assertEquals(LocalDate.of(2026, 2, 1), range?.start)
+        assertEquals(LocalDate.of(2026, 2, 28), range?.end)
+    }
 }

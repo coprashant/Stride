@@ -3,6 +3,7 @@ package com.stride.app.data.repository
 import com.stride.app.core.Constants
 import com.stride.app.data.local.prefs.StridePreferences
 import com.stride.app.domain.model.AppSettings
+import com.stride.app.domain.model.DashboardMetric
 import com.stride.app.domain.model.UnitSystem
 import com.stride.app.domain.model.UserProfile
 import com.stride.app.domain.repository.SettingsRepository
@@ -33,7 +34,12 @@ class SettingsRepositoryImpl @Inject constructor(
         displayName = value.displayName.trim().take(MAX_NAME_LENGTH),
         goal = value.goal.coerceIn(Constants.MIN_GOAL, Constants.MAX_GOAL),
         heightCm = value.heightCm.coerceIn(Constants.MIN_HEIGHT_CM, Constants.MAX_HEIGHT_CM),
-        weightKg = value.weightKg.coerceIn(Constants.MIN_WEIGHT_KG, Constants.MAX_WEIGHT_KG)
+        weightKg = value.weightKg.coerceIn(Constants.MIN_WEIGHT_KG, Constants.MAX_WEIGHT_KG),
+        dashboardMetricOrder = (value.dashboardMetricOrder + DashboardMetric.entries).distinct(),
+        dashboardVisibleMetrics = value.dashboardVisibleMetrics
+            .filter { it in DashboardMetric.entries }
+            .toSet()
+            .ifEmpty { DashboardMetric.entries.toSet() }
     )
 
     private companion object {

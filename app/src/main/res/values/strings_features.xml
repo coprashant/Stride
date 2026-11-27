@@ -207,7 +207,7 @@
     <string name="legal_credits_hint">Maps, fonts and libraries</string>
     <string name="settings_legal_button">Privacy, terms and disclaimer</string>
     <string name="onb_legal_note">By using Stride you agree to the Terms of Use and Privacy Policy. You can read them any time in Settings.</string>
-    <string name="settings_crafted_by">Crafted by</string>
+    <string name="settings_crafted_by">Developed by</string>
     <string name="settings_section_data">Your data</string>
     <string name="settings_data_body">Save your steps and activities to a file, or restore them from one. Restoring only adds what is missing.</string>
     <string name="settings_export">Export</string>

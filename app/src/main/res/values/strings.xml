@@ -25,7 +25,19 @@
     <string name="date_ad">AD</string>
     <string name="date_bs">BS</string>
     <string name="weekly_title">Last 7 days</string>
-    <string name="weekly_hint">Dashed line marks your goal. Tap a day to see its details.</string>
+    <string name="weekly_view_chart">Chart</string>
+    <string name="weekly_view_table">Table</string>
+    <string name="weekly_table_day">Day</string>
+    <string name="weekly_table_steps">Steps</string>
+    <string name="weekly_table_goal">Goal</string>
+    <string name="weekly_table_row_a11y">%1$s, %2$s steps, goal %3$s</string>
+    <string name="trend_week">week</string>
+    <string name="trend_month">month</string>
+    <string name="trend_more">%1$s%% more steps vs. last %2$s</string>
+    <string name="trend_less">%1$s%% fewer steps vs. last %2$s</string>
+    <string name="trend_same">Same step count as last %1$s</string>
+    <string name="trend_started">%1$s steps this %2$s; no earlier steps to compare</string>
+    <string name="trend_empty">No steps recorded this %1$s yet</string>
 
     <string name="streak_best">Best streak</string>
     <string name="streak_days">%1$s days</string>
@@ -88,7 +100,6 @@
     <string name="label_elapsed_time">Elapsed time</string>
     <string name="label_elevation">Elevation gain</string>
     <string name="label_calories">Calories</string>
-    <string name="map_attribution">Map data from OpenStreetMap contributors</string>
 
     <string name="activities_title">Activities</string>
     <string name="activities_empty">No activities yet. Record your first walk, run, ride or hike.</string>
@@ -121,6 +132,14 @@
     <string name="summary_elevation">Elevation</string>
     <string name="summary_steps">Steps</string>
     <string name="summary_calories">Calories</string>
+    <string name="progress_steps_title">Steps over time</string>
+    <string name="progress_steps_goal">Goal: %1$s steps</string>
+    <string name="progress_steps_average">Daily average</string>
+    <string name="progress_chart_peak">Peak %1$s</string>
+    <string name="progress_activity_title">Activity over time</string>
+    <string name="progress_activity_distance">Distance</string>
+    <string name="progress_activity_time">Moving time</string>
+    <string name="progress_activity_empty">No recorded activities in this period.</string>
     <string name="calendar_title">Step calendar</string>
     <string name="calendar_mode_bs">BS</string>
     <string name="calendar_mode_ad">AD</string>
@@ -177,16 +196,25 @@
     <string name="channel_goals_desc">Tells you when you reach your daily step goal</string>
     <string name="notif_steps_starting_title">Stride is counting your steps</string>
     <string name="notif_steps_starting_text">Today progress will appear here</string>
-    <string name="notif_steps_title">%1$s steps today</string>
+    <string name="notif_steps_title">Today\'s steps</string>
     <string name="notif_steps_text">%1$d%% of your %2$s step goal</string>
+    <string name="notif_steps_subtext">DAILY PROGRESS</string>
+    <string name="notif_steps_heading">STEP GOAL</string>
+    <string name="notif_steps_remaining">%1$s steps to go</string>
+    <string name="notif_steps_goal_reached">Goal reached. Keep moving!</string>
     <string name="notif_route_recording">Recording %1$s</string>
     <string name="notif_route_paused">%1$s paused</string>
     <string name="notif_route_text">%1$s so far</string>
+    <string name="notif_route_subtext">ACTIVE ROUTE</string>
+    <string name="notif_route_heading">%1$s in progress</string>
+    <string name="notif_route_live_status">GPS route recording live</string>
+    <string name="notif_route_paused_status">Paused · resume when ready</string>
     <string name="notif_action_pause">Pause</string>
     <string name="notif_action_resume">Resume</string>
     <string name="notif_action_finish">Finish</string>
     <string name="notif_goal_title">Daily goal reached</string>
     <string name="notif_goal_text">You walked %1$s steps today. Great work!</string>
+    <string name="notif_goal_summary">A new personal best starts with a single step.</string>
 
     <string name="action_reset">Reset</string>
     <string name="greeting_morning">Good morning</string>
@@ -195,7 +223,6 @@
     <string name="greeting_night">Hello</string>
     <string name="greeting_name">%1$s, %2$s</string>
     <string name="today_remaining">%1$s steps to go</string>
-    <string name="today_goal_reached">Goal reached. Great work!</string>
     <string name="stat_remaining">To go</string>
     <string name="activities_empty_title">No activities yet</string>
     <string name="map_attribution_topo">Map data from OpenStreetMap contributors and SRTM. Style from OpenTopoMap.</string>
@@ -223,6 +250,16 @@
     <string name="settings_amoled">Pure black dark theme</string>
     <string name="settings_amoled_desc">Saves battery on OLED screens</string>
     <string name="settings_font">Font</string>
+    <string name="settings_large_text">Larger text</string>
+    <string name="settings_large_text_desc">Increase text size throughout the app</string>
+    <string name="settings_high_contrast">High contrast</string>
+    <string name="settings_high_contrast_desc">Strengthen text, accents and dividers for easier reading</string>
+    <string name="settings_dashboard_metrics">Today metrics</string>
+    <string name="settings_dashboard_metrics_desc">Choose which metrics appear on Today and change their order</string>
+    <string name="settings_metric_shown">Shown on Today</string>
+    <string name="settings_metric_hidden">Hidden on Today</string>
+    <string name="settings_metric_move_up">Move %1$s earlier</string>
+    <string name="settings_metric_move_down">Move %1$s later</string>
     <string name="font_stride">Stride</string>
     <string name="font_system">System</string>
     <string name="settings_section_calendar">Calendar and units</string>
@@ -249,10 +286,19 @@
     <string name="settings_reset_title">Reset preferences?</string>
     <string name="settings_reset_body">Appearance, calendar and recording options go back to defaults. Your steps and activities are kept.</string>
 
-    <string name="widget_name">Stride today</string>
-    <string name="widget_description">Steps, goal progress and streak at a glance</string>
+    <string name="widget_small_name">Stride Small</string>
+    <string name="widget_small_description">Today\'s steps and goal progress. Tap to open Stride.</string>
+    <string name="widget_medium_name">Stride Medium</string>
+    <string name="widget_medium_description">Today\'s steps, goal progress, distance, calories and a quick record button.</string>
+    <string name="widget_large_name">Stride Large</string>
+    <string name="widget_large_description">Today\'s progress, streak and a seven-day step breakdown with a quick record button.</string>
     <string name="widget_title">Today</string>
     <string name="widget_steps_label">steps</string>
     <string name="widget_goal_percent">%1$d%% of %2$s</string>
+    <string name="widget_percent">%1$d%% of goal</string>
     <string name="widget_streak">%1$s day streak</string>
+    <string name="widget_goal_remaining">%1$s steps to go</string>
+    <string name="widget_goal_reached">Goal reached</string>
+    <string name="widget_record">Record</string>
+    <string name="widget_weekly_title">Last 7 days</string>
 </resources>
