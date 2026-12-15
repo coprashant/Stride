@@ -1,10 +1,12 @@
 package com.stride.app
 
 import android.app.Application
+import android.content.Context
 import android.util.Log
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.stride.app.core.dispatcher.DispatcherProvider
+import com.stride.app.core.locale.AppLocale
 import com.stride.app.data.local.db.StrideDatabase
 import com.stride.app.data.local.prefs.StridePreferences
 import com.stride.app.worker.DayRolloverWorker
@@ -35,6 +37,11 @@ class StrideApplication : Application(), Configuration.Provider {
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
             .build()
+
+    // The saved language is applied before anything reads a string
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
 
     override fun onCreate() {
         super.onCreate()

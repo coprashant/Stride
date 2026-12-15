@@ -25,6 +25,13 @@
     <string name="date_ad">AD</string>
     <string name="date_bs">BS</string>
     <string name="weekly_title">Last 7 days</string>
+    <string name="chart_today">Today</string>
+    <string name="chart_range_menu_content_description">Choose chart range</string>
+    <string name="intraday_steps_title">Steps today</string>
+    <string name="intraday_slot_readout">%1$s–%2$s · %3$s steps</string>
+    <string name="intraday_slot_empty_readout">%1$s–%2$s · No data collected</string>
+    <string name="intraday_slot_accessibility">%1$s to %2$s, %3$s steps</string>
+    <string name="intraday_slot_empty_accessibility">%1$s to %2$s, no data collected</string>
     <string name="weekly_view_chart">Chart</string>
     <string name="weekly_view_table">Table</string>
     <string name="weekly_table_day">Day</string>

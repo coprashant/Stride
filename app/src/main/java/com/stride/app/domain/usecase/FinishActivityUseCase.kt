@@ -29,13 +29,14 @@ class FinishActivityUseCase @Inject constructor(
         return if (saved) active.id else null
     }
 
-    // Closes an open activity that was forgotten for many hours
+    // Closes an open activity that was idle for many hours
+    // Idle time counts from the last point or the pause and not from the start
     suspend fun closeStale() {
         val active = activityRepository.getActive() ?: return
-        val age = dateProvider.nowMillis() - active.startTime
-        if (age < Constants.MAX_WALK_AGE_MILLIS) return
+        val lastPoint = activityRepository.getLastPointTime(active.id) ?: active.startTime
+        val lastSeen = maxOf(lastPoint, active.pausedAt ?: 0L)
+        if (dateProvider.nowMillis() - lastSeen < Constants.MAX_WALK_AGE_MILLIS) return
         val weight = settingsRepository.profile.first().weightKg
-        val end = activityRepository.getLastPointTime(active.id) ?: active.startTime
-        activityRepository.finish(active.id, weight, end)
+        activityRepository.finish(active.id, weight, lastPoint)
     }
 }

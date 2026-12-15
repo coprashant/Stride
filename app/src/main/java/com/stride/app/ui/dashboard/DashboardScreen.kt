@@ -45,10 +45,10 @@ import com.stride.app.ui.common.NoInsets
 import com.stride.app.ui.common.StreakCard
 import com.stride.app.ui.common.StreakCelebrationDialog
 import com.stride.app.ui.common.StrideTopBar
+import com.stride.app.ui.dashboard.components.DashboardStepsChart
 import com.stride.app.ui.dashboard.components.GreetingHeader
 import com.stride.app.ui.dashboard.components.StatsRow
 import com.stride.app.ui.dashboard.components.StepProgressRing
-import com.stride.app.ui.dashboard.components.WeeklyBarChart
 import com.stride.app.ui.format.LocalAppSettings
 import com.stride.app.ui.format.LocalCalendarMode
 import com.stride.app.ui.format.primaryLong
@@ -75,6 +75,7 @@ fun DashboardScreen(
     val permissions = rememberStridePermissions()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
+    var showWeeklyChart by rememberSaveable { mutableStateOf(false) }
     var showWeeklyTable by rememberSaveable { mutableStateOf(false) }
     // Stored as epoch day so an open sheet survives configuration changes
     var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -228,7 +229,10 @@ fun DashboardScreen(
             Appear(index = 3) { StreakCard(streak = state.streak) }
 
             Appear(index = 4) {
-                WeeklyBarChart(
+                DashboardStepsChart(
+                    showWeekly = showWeeklyChart,
+                    onShowWeeklyChange = { showWeeklyChart = it },
+                    intradayBuckets = state.intradayBuckets,
                     days = state.weekly,
                     goal = goal,
                     showTable = showWeeklyTable,

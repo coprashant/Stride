@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="streak_days">
+        <item quantity="one">%1$s day</item>
+        <item quantity="other">%1$s days</item>
+    </plurals>
+    <plurals name="keep_stops_some">
+        <item quantity="one">Stopped %1$s time in the last 7 days</item>
+        <item quantity="other">Stopped %1$s times in the last 7 days</item>
+    </plurals>
+    <plurals name="activities_summary">
+        <item quantity="one">%1$d activity, %2$s in total</item>
+        <item quantity="other">%1$d activities, %2$s in total</item>
+    </plurals>
+</resources>

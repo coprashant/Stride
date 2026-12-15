@@ -153,7 +153,11 @@ fun KeepRunningScreen(
                         subtitle = if (state.recentKills == 0) {
                             stringResource(R.string.keep_stops_none)
                         } else {
-                            stringResource(R.string.keep_stops_some, Formatters.number(state.recentKills))
+                            LocalContext.current.resources.getQuantityString(
+                                R.plurals.keep_stops_some,
+                                state.recentKills,
+                                Formatters.number(state.recentKills)
+                            )
                         },
                         actionLabel = null,
                         onAction = {}

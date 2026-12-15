@@ -1,7 +1,6 @@
 package com.stride.app.ui.onboarding
 
 import androidx.activity.compose.BackHandler
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -71,7 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
-import androidx.core.os.LocaleListCompat
+import com.stride.app.core.locale.AppLocale
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stride.app.R
@@ -309,15 +308,14 @@ private fun WelcomeStep() {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         // The activity restarts by itself after the locale changes and the form is kept
+        val languageContext = LocalContext.current
         ChoiceChips(
             options = listOf(
                 ChoiceOption("en", stringResource(R.string.language_english)),
                 ChoiceOption("ne", stringResource(R.string.language_nepali))
             ),
             selected = if (isNepali) "ne" else "en",
-            onSelect = { tag ->
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-            }
+            onSelect = { tag -> AppLocale.apply(languageContext, tag) }
         )
     }
 }

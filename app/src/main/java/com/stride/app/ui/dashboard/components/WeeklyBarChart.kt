@@ -74,37 +74,29 @@ fun WeeklyBarChart(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                text = stringResource(R.string.weekly_title),
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.onSurface
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false, true).forEach { table ->
-                    val selected = showTable == table
-                    FilterChip(
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(false, true).forEach { table ->
+                val selected = showTable == table
+                FilterChip(
+                    selected = selected,
+                    onClick = { onShowTableChange(table) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = colors.primaryContainer,
+                        selectedLabelColor = colors.onPrimaryContainer
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
                         selected = selected,
-                        onClick = { onShowTableChange(table) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = colors.primaryContainer,
-                            selectedLabelColor = colors.onPrimaryContainer
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = selected,
-                            borderColor = colors.outlineVariant,
-                            selectedBorderColor = colors.primary
-                        ),
-                        label = {
-                            Text(
-                                stringResource(if (table) R.string.weekly_view_table else R.string.weekly_view_chart)
-                            )
-                        }
-                    )
-                }
+                        borderColor = colors.outlineVariant,
+                        selectedBorderColor = colors.primary
+                    ),
+                    label = {
+                        Text(
+                            stringResource(if (table) R.string.weekly_view_table else R.string.weekly_view_chart)
+                        )
+                    }
+                )
             }
-
         }
 
         AnimatedContent(

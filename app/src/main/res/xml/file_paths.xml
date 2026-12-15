@@ -1,13 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <cache-path
-            name="cache"
-            path="." />
-    <files-path
-            name="files"
-            path="." />
-    <external-cache-path
-            name="external_cache"
-            path="." />
+    <!-- Only the folders that the app shares from are exposed -->
     <cache-path name="exports" path="exports/" />
+    <cache-path name="share_cards" path="share_cards/" />
+    <cache-path name="share_backgrounds" path="share_backgrounds/" />
 </paths>

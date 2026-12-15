@@ -3,6 +3,7 @@ package com.stride.app.core.date
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.ZonedDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,6 +27,9 @@ class AdDateProvider @Inject constructor(
     fun today(): LocalDate = LocalDate.now(clock)
 
     fun nowMillis(): Long = clock.millis()
+
+    // Current device zone
+    fun zone(): ZoneId = clock.zone
 
     // Call this when the system reports a date or timezone change
     fun refresh() {

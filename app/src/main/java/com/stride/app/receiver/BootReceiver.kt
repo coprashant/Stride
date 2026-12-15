@@ -30,14 +30,16 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_DATE_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED -> {
                 // Tell running streams that the date may have changed
+                // These actions are not allowed to start a foreground service so only the worker runs
                 entryPoint.adDateProvider().refresh()
                 DayRolloverWorker.runOnce(context)
             }
+            else -> {
+                // Boot and app update are allowed to start the service
+                // The launcher handles a blocked start without crashing
+                entryPoint.serviceLauncher().startStepTracking()
+            }
         }
-
-        // Boot and update are allowed to start the service and other actions may be blocked
-        // The launcher handles a blocked start without crashing
-        entryPoint.serviceLauncher().startStepTracking()
         DayRolloverWorker.schedule(context)
     }
 }

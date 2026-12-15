@@ -15,7 +15,7 @@ import androidx.room.PrimaryKey
             onDelete = ForeignKey.CASCADE
         )
     ],
-    indices = [Index("sessionId")]
+    indices = [Index(value = ["sessionId", "timestamp"])]
 )
 data class RoutePointEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

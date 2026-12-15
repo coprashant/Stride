@@ -3,7 +3,6 @@ package com.stride.app.ui.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material3.SnackbarHost
@@ -70,7 +69,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.os.LocaleListCompat
+import com.stride.app.core.locale.AppLocale
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stride.app.BuildConfig
@@ -539,15 +538,14 @@ fun SettingsScreen(
 
             if (currentPage == SettingsDestination.LANGUAGE) {
                 SettingsSection(stringResource(R.string.settings_language), Icons.Filled.Translate) {
+                    val languageContext = LocalContext.current
                     ChoiceChips(
                         options = listOf(
                             ChoiceOption("en", stringResource(R.string.language_english)),
                             ChoiceOption("ne", stringResource(R.string.language_nepali))
                         ),
                         selected = if (isNepali) "ne" else "en",
-                        onSelect = { tag ->
-                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
-                        }
+                        onSelect = { tag -> AppLocale.apply(languageContext, tag) }
                     )
                 }
             }

@@ -25,10 +25,6 @@ class ServiceLauncher @Inject constructor(
         return start(Intent(context, RouteTrackingService::class.java))
     }
 
-    fun stopRouteTracking() {
-        context.stopService(Intent(context, RouteTrackingService::class.java))
-    }
-
     private fun start(intent: Intent): Boolean {
         return try {
             ContextCompat.startForegroundService(context, intent)

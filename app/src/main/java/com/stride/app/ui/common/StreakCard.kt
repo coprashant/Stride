@@ -38,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -88,7 +89,11 @@ fun StreakCard(streak: StreakInfo, modifier: Modifier = Modifier) {
                     color = colors.onSurfaceVariant
                 )
                 Text(
-                    text = stringResource(R.string.streak_days, Formatters.number(streak.best)),
+                    text = LocalContext.current.resources.getQuantityString(
+                        R.plurals.streak_days,
+                        streak.best,
+                        Formatters.number(streak.best)
+                    ),
                     style = MaterialTheme.typography.labelLarge
                 )
             }

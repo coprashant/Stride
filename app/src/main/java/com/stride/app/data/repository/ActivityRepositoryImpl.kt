@@ -19,6 +19,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -41,11 +42,13 @@ class ActivityRepositoryImpl @Inject constructor(
 
     override fun observeFinished(): Flow<List<Activity>> =
         dao.observeFinished()
+            // Same rows again means nothing changed so skip the mapping
+            .distinctUntilChanged()
             .map { list -> list.map { it.toDomain(bsConverter) } }
             .flowOn(dispatchers.default)
 
     override fun observeActivity(id: Long): Flow<Activity?> =
-        dao.observe(id).map { it?.toDomain(bsConverter) }
+        dao.observe(id).distinctUntilChanged().map { it?.toDomain(bsConverter) }
 
     override fun observePoints(id: Long): Flow<List<RoutePoint>> =
         dao.observePoints(id).map { list -> list.map { it.toDomain() } }
@@ -143,8 +146,13 @@ class ActivityRepositoryImpl @Inject constructor(
                     // A real hole in the route means the new point only becomes the anchor
                     // A long silence with almost no movement is a rest and the walk simply goes on
                     if (!RouteGap.isBreak(dt, meters)) {
-                        // Tiny moves are GPS noise
-                        if (meters < Constants.MIN_ROUTE_STEP_METERS) return@withContext
+                        // Moves inside the fix accuracy are GPS noise and the anchor stays put
+                        // so a real slow walk still adds up
+                        val noise = max(
+                            Constants.MIN_ROUTE_STEP_METERS,
+                            (point.accuracyMeters ?: 0f) * Constants.ACCURACY_NOISE_FACTOR.toDouble()
+                        )
+                        if (meters < noise) return@withContext
                         val speed = meters / (dt / 1000.0)
                         // A huge jump is a bad GPS fix
                         if (speed > Constants.MAX_PLAUSIBLE_SPEED_MPS) return@withContext

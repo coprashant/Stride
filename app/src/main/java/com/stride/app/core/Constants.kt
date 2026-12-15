@@ -26,6 +26,8 @@ object Constants {
 
     const val MAX_WALK_AGE_MILLIS = 12L * 60L * 60L * 1000L
     const val MIN_ROUTE_STEP_METERS = 3.0
+    // Share of the fix accuracy that counts as noise
+    const val ACCURACY_NOISE_FACTOR = 0.5
     const val MAX_LOCATION_ACCURACY_METERS = 30f
     const val MAX_POINT_GAP_MILLIS = 30_000L
 

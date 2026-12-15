@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.stride.app.core.Constants
 import com.stride.app.core.math.StepState
+import com.stride.app.di.DataStoreModule
 import com.stride.app.domain.model.AccentColor
 import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.AppFont
@@ -24,22 +25,26 @@ import java.io.IOException
 import java.time.DayOfWeek
 import java.time.LocalDate
 import javax.inject.Inject
+import javax.inject.Named
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 @Singleton
 class StridePreferences @Inject constructor(
-    private val dataStore: DataStore<Preferences>
+    private val dataStore: DataStore<Preferences>,
+    @Named(DataStoreModule.STEP_STATE_STORE) private val stepStore: DataStore<Preferences>
 ) {
     private object Keys {
         val STATE_DATE = stringPreferencesKey("state_date")
         val BASELINE = longPreferencesKey("baseline")
         val LAST_RAW = longPreferencesKey("last_raw")
         val STEPS = longPreferencesKey("steps")
+        val LAST_AT = longPreferencesKey("last_at")
         val GOAL = intPreferencesKey("goal")
         val HEIGHT_CM = intPreferencesKey("height_cm")
         val WEIGHT_KG = intPreferencesKey("weight_kg")
@@ -72,9 +77,20 @@ class StridePreferences @Inject constructor(
         val NUDGE_SNOOZE_UNTIL = longPreferencesKey("nudge_snooze_until")
         val NUDGE_HIDDEN = booleanPreferencesKey("nudge_hidden")
         val STREAK_CELEBRATED_DATE = stringPreferencesKey("streak_celebrated_date")
+        val STEP_MIGRATED = booleanPreferencesKey("step_state_migrated")
     }
 
-    private val safeData: Flow<Preferences> = dataStore.data.catch { error ->
+    // A read error repeats the last good values so settings never fall back to defaults
+    @Volatile
+    private var lastGood: Preferences? = null
+
+    private val safeData: Flow<Preferences> = dataStore.data
+        .catch { error ->
+            if (error is IOException) emit(lastGood ?: emptyPreferences()) else throw error
+        }
+        .onEach { lastGood = it }
+
+    private val safeStepData: Flow<Preferences> = stepStore.data.catch { error ->
         if (error is IOException) emit(emptyPreferences()) else throw error
     }
 
@@ -127,7 +143,8 @@ class StridePreferences @Inject constructor(
         var died = false
         dataStore.edit { prefs ->
             val wasRunning = prefs[Keys.SVC_RUNNING] == true
-            val sameBoot = prefs[Keys.SVC_BOOT] == bootCount
+            // An unknown boot count never counts as a kill
+            val sameBoot = bootCount >= 0 && prefs[Keys.SVC_BOOT] == bootCount
             val sameBuild = prefs[Keys.SVC_BUILD] == buildTime
             if (wasRunning && sameBoot && sameBuild) {
                 died = true
@@ -181,18 +198,30 @@ class StridePreferences @Inject constructor(
         dataStore.edit { it[Keys.STREAK_CELEBRATED_DATE] = date }
     }
 
-    suspend fun currentStepState(): StepState? = safeData.first().toStepState()
+    // Older versions kept the step state in the settings file so it is read once as a fallback
+    private suspend fun legacyStepState(): StepState? {
+        val prefs = safeData.first()
+        return if (prefs[Keys.STEP_MIGRATED] == true) null else prefs.toStepState()
+    }
+
+    suspend fun currentStepState(): StepState? =
+        safeStepData.first().toStepState() ?: legacyStepState()
 
     // Reads the old state and writes the new state in one atomic edit
     suspend fun updateStepState(transform: (StepState?) -> StepState): StepState {
+        val fallback = if (safeStepData.first().toStepState() == null) legacyStepState() else null
         var result: StepState? = null
-        dataStore.edit { prefs ->
-            val updated = transform(prefs.toStepState())
+        stepStore.edit { prefs ->
+            val updated = transform(prefs.toStepState() ?: fallback)
             prefs[Keys.STATE_DATE] = updated.date.toString()
             prefs[Keys.BASELINE] = updated.baseline
             prefs[Keys.LAST_RAW] = updated.lastRaw
             prefs[Keys.STEPS] = updated.steps
+            prefs[Keys.LAST_AT] = updated.lastAt
             result = updated
+        }
+        if (safeData.first()[Keys.STEP_MIGRATED] != true) {
+            dataStore.edit { it[Keys.STEP_MIGRATED] = true }
         }
         return checkNotNull(result)
     }
@@ -265,7 +294,8 @@ class StridePreferences @Inject constructor(
             date = date,
             baseline = this[Keys.BASELINE] ?: 0L,
             lastRaw = this[Keys.LAST_RAW] ?: 0L,
-            steps = this[Keys.STEPS] ?: 0L
+            steps = this[Keys.STEPS] ?: 0L,
+            lastAt = this[Keys.LAST_AT] ?: 0L
         )
     }
 

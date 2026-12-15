@@ -17,6 +17,9 @@ import com.stride.app.data.local.db.entity.ActivityEntity
 import com.stride.app.data.local.db.entity.DailyStepEntity
 import com.stride.app.data.local.db.entity.RoutePointEntity
 import com.stride.app.domain.model.ActivityType
+import com.stride.app.domain.model.AppSettings
+import com.stride.app.domain.model.UnitSystem
+import com.stride.app.domain.repository.SettingsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.BufferedReader
 import java.io.BufferedWriter
@@ -26,10 +29,12 @@ import java.io.OutputStreamWriter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.concurrent.Callable
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.max
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
 data class ExportSummary(val days: Int, val activities: Int)
@@ -40,7 +45,7 @@ data class ImportSummary(val days: Int, val activities: Int, val duplicates: Int
 class BackupFormatException(message: String) : Exception(message)
 
 // Writes and reads one JSON file with the step history and all finished activities
-// The file is streamed so a long history never has to fit in memory at once
+// Route points are streamed one activity at a time and the export is one consistent snapshot
 // Importing only adds what is missing and never removes or replaces data already on the phone
 @Singleton
 class BackupManager @Inject constructor(
@@ -50,16 +55,19 @@ class BackupManager @Inject constructor(
     private val stepDao: DailyStepDao,
     private val bsConverter: BsDateConverter,
     private val dateProvider: AdDateProvider,
-    private val dispatchers: DispatcherProvider
+    private val dispatchers: DispatcherProvider,
+    private val settingsRepository: SettingsRepository
 ) {
 
     suspend fun export(uri: Uri): Result<ExportSummary> = withContext(dispatchers.io) {
         try {
             val stream = context.contentResolver.openOutputStream(uri, "wt")
                 ?: throw IOException("Could not open the file")
+            val settings = settingsRepository.settings.first()
             val summary = stream.use { out ->
                 JsonWriter(BufferedWriter(OutputStreamWriter(out, Charsets.UTF_8))).use { writer ->
-                    write(writer)
+                    // One transaction so steps and routes come from the same moment
+                    database.runInTransaction(Callable { write(writer, settings) })
                 }
             }
             Result.success(summary)
@@ -74,11 +82,12 @@ class BackupManager @Inject constructor(
         try {
             val stream = context.contentResolver.openInputStream(uri)
                 ?: throw IOException("Could not open the file")
-            val summary = stream.use { input ->
+            val (summary, saved) = stream.use { input ->
                 JsonReader(BufferedReader(InputStreamReader(input, Charsets.UTF_8))).use { reader ->
                     read(reader)
                 }
             }
+            saved?.let { applySettings(it) }
             Result.success(summary)
         } catch (error: CancellationException) {
             throw error
@@ -92,7 +101,7 @@ class BackupManager @Inject constructor(
 
     // ---------------------------------------------------------------- export
 
-    private fun write(writer: JsonWriter): ExportSummary {
+    private fun write(writer: JsonWriter, settings: AppSettings): ExportSummary {
         val days = stepDao.allForBackup()
         val activities = activityDao.finishedForBackup()
 
@@ -101,6 +110,15 @@ class BackupManager @Inject constructor(
         writer.name("format").value(FORMAT_VERSION.toLong())
         writer.name("exportedAt").value(dateProvider.nowMillis())
         writer.name("appVersion").value(BuildConfig.VERSION_NAME)
+
+        // Profile values so a new phone gives the same distance and calorie estimates
+        writer.name("settings").beginObject()
+        writer.name("displayName").value(settings.displayName)
+        writer.name("goal").value(settings.goal.toLong())
+        writer.name("heightCm").value(settings.heightCm.toLong())
+        writer.name("weightKg").value(settings.weightKg.toLong())
+        writer.name("units").value(settings.units.name)
+        writer.endObject()
 
         writer.name("dailySteps").beginArray()
         days.forEach { day ->
@@ -153,7 +171,8 @@ class BackupManager @Inject constructor(
 
     // ---------------------------------------------------------------- import
 
-    private fun read(reader: JsonReader): ImportSummary {
+    private fun read(reader: JsonReader): Pair<ImportSummary, SavedSettings?> {
+        var saved: SavedSettings? = null
         val today = dateProvider.today()
         var days = 0
         var activities = 0
@@ -195,12 +214,69 @@ class BackupManager @Inject constructor(
                     }
                     reader.endArray()
                 }
+                "settings" -> {
+                    requireHeader(knownApp, knownFormat)
+                    saved = readSettings(reader)
+                }
                 else -> reader.skipValue()
             }
         }
         reader.endObject()
         requireHeader(knownApp, knownFormat)
-        return ImportSummary(days = days, activities = activities, duplicates = duplicates, invalid = invalid)
+        val summary = ImportSummary(days = days, activities = activities, duplicates = duplicates, invalid = invalid)
+        return summary to saved
+    }
+
+    private class SavedSettings(
+        val displayName: String,
+        val goal: Int,
+        val heightCm: Int,
+        val weightKg: Int,
+        val units: UnitSystem?
+    )
+
+    private fun readSettings(reader: JsonReader): SavedSettings? {
+        if (reader.peek() != JsonToken.BEGIN_OBJECT) {
+            reader.skipValue()
+            return null
+        }
+        var name = ""
+        var goal = -1L
+        var height = -1L
+        var weight = -1L
+        var units: UnitSystem? = null
+        reader.beginObject()
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "displayName" -> name = reader.nextStringOrNull().orEmpty().trim().take(MAX_NAME_LENGTH)
+                "goal" -> goal = reader.nextLongOrDefault(-1L)
+                "heightCm" -> height = reader.nextLongOrDefault(-1L)
+                "weightKg" -> weight = reader.nextLongOrDefault(-1L)
+                "units" -> units = reader.nextStringOrNull()?.let { UnitSystem.fromName(it) }
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+        return SavedSettings(name, goal.toInt(), height.toInt(), weight.toInt(), units)
+    }
+
+    // Restored only on a phone that still has the starting profile so it never replaces choices
+    private suspend fun applySettings(saved: SavedSettings) {
+        val current = settingsRepository.settings.first()
+        val fresh = current.displayName.isBlank() &&
+            current.goal == Constants.DEFAULT_GOAL &&
+            current.heightCm == Constants.DEFAULT_HEIGHT_CM &&
+            current.weightKg == Constants.DEFAULT_WEIGHT_KG
+        if (!fresh) return
+        settingsRepository.update {
+            it.copy(
+                displayName = if (saved.displayName.isNotEmpty()) saved.displayName else it.displayName,
+                goal = if (saved.goal > 0) saved.goal else it.goal,
+                heightCm = if (saved.heightCm > 0) saved.heightCm else it.heightCm,
+                weightKg = if (saved.weightKg > 0) saved.weightKg else it.weightKg,
+                units = saved.units ?: it.units
+            )
+        }
     }
 
     private fun requireHeader(knownApp: Boolean, knownFormat: Boolean) {
@@ -431,5 +507,6 @@ class BackupManager @Inject constructor(
         const val MAX_DAILY_STEPS = 500_000L
         const val MAX_CALORIES = 100_000L
         const val MAX_TITLE_LENGTH = 120
+        const val MAX_NAME_LENGTH = 60
     }
 }

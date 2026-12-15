@@ -78,7 +78,10 @@ private fun rememberLocationPermission(): PermissionInfo {
         )
     ) { resultCount += 1 }
 
-    val granted = state.permissions.any { it.status.isGranted }
+    // Only precise location counts because approximate fixes are dropped while recording
+    val granted = state.permissions.any {
+        it.permission == Manifest.permission.ACCESS_FINE_LOCATION && it.status.isGranted
+    }
     val status = when {
         granted -> AccessState.Granted
         state.shouldShowRationale -> AccessState.Denied

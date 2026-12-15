@@ -140,8 +140,9 @@ fun ActivitiesScreen(
                 EmptyState()
             } else {
                 Text(
-                    text = stringResource(
-                        R.string.activities_summary,
+                    text = LocalContext.current.resources.getQuantityString(
+                        R.plurals.activities_summary,
+                        state.activities.size,
                         state.activities.size,
                         Formatters.distanceValue(state.totalDistanceMeters, units) + " " + distanceUnitLabel()
                     ),

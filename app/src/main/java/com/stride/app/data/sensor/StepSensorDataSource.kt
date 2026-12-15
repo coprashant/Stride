@@ -12,6 +12,8 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Singleton
 class StepSensorDataSource @Inject constructor(
@@ -23,7 +25,14 @@ class StepSensorDataSource @Inject constructor(
     val isAvailable: Boolean get() = stepSensor != null
 
     // Emits the raw counter value which is steps since last device reboot
-    fun readings(): Flow<Long> = callbackFlow {
+    fun readings(): Flow<Long> = stream(REPORT_LATENCY_MICROS)
+
+    // One fresh value without the service and null when none arrives in time
+    suspend fun readOnce(): Long? = withTimeoutOrNull(READ_ONCE_TIMEOUT_MILLIS) {
+        stream(0).first()
+    }
+
+    private fun stream(latencyMicros: Int): Flow<Long> = callbackFlow {
         val manager = sensorManager
         val sensor = stepSensor
         if (manager == null || sensor == null) {
@@ -44,12 +53,13 @@ class StepSensorDataSource @Inject constructor(
             listener,
             sensor,
             SensorManager.SENSOR_DELAY_NORMAL,
-            REPORT_LATENCY_MICROS
+            latencyMicros
         )
         awaitClose { manager.unregisterListener(listener) }
     }.conflate()
 
     private companion object {
         const val REPORT_LATENCY_MICROS = 5_000_000
+        const val READ_ONCE_TIMEOUT_MILLIS = 8_000L
     }
 }

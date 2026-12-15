@@ -14,10 +14,9 @@ object PermissionUtils {
         return isGranted(context, Manifest.permission.ACTIVITY_RECOGNITION)
     }
 
-    fun hasLocation(context: Context): Boolean {
-        return isGranted(context, Manifest.permission.ACCESS_FINE_LOCATION) ||
-            isGranted(context, Manifest.permission.ACCESS_COARSE_LOCATION)
-    }
+    // Route recording needs precise location and approximate only gives unusable fixes
+    fun hasLocation(context: Context): Boolean =
+        isGranted(context, Manifest.permission.ACCESS_FINE_LOCATION)
 
     private fun isGranted(context: Context, permission: String): Boolean {
         return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

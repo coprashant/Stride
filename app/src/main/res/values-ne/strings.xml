@@ -25,6 +25,13 @@
     <string name="date_ad">ईस्वी</string>
     <string name="date_bs">वि.सं.</string>
     <string name="weekly_title">पछिल्लो ७ दिन</string>
+    <string name="chart_today">आज</string>
+    <string name="chart_range_menu_content_description">चार्ट अवधि छान्नुहोस्</string>
+    <string name="intraday_steps_title">आजका पाइला</string>
+    <string name="intraday_slot_readout">%1$s–%2$s · %3$s पाइला</string>
+    <string name="intraday_slot_empty_readout">%1$s–%2$s · कुनै तथ्याङ्क सङ्कलन भएको छैन</string>
+    <string name="intraday_slot_accessibility">%1$s देखि %2$s, %3$s पाइला</string>
+    <string name="intraday_slot_empty_accessibility">%1$s देखि %2$s, कुनै तथ्याङ्क सङ्कलन भएको छैन</string>
     <string name="weekly_view_chart">चार्ट</string>
     <string name="weekly_view_table">तालिका</string>
     <string name="weekly_table_day">दिन</string>

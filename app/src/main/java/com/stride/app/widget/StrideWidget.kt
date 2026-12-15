@@ -9,15 +9,13 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.glance.LocalSize
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.action.actionStartActivity
+import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.LinearProgressIndicator
-import androidx.glance.appwidget.action.ActionCallback
-import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -49,10 +47,13 @@ enum class WidgetSize { SMALL, MEDIUM, LARGE }
 open class StrideWidget(private val widgetSize: WidgetSize = WidgetSize.MEDIUM) : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
-        val data = WidgetDataLoader.load(context, locale)
+        // Match app locale
+        val appContext = context.applicationContext
+        val locale = appContext.resources.configuration.locales[0] ?: Locale.getDefault()
+        // Include week only on large
+        val data = WidgetDataLoader.load(appContext, locale, includeWeek = widgetSize == WidgetSize.LARGE)
         provideContent {
-            WidgetContent(context, data, widgetSize)
+            WidgetContent(appContext, data, widgetSize)
         }
     }
 }
@@ -128,13 +129,19 @@ private fun WidgetContent(context: Context, data: WidgetData, widgetSize: Widget
     val size = LocalSize.current
     val compact = size.width < 220.dp || size.height < 160.dp
     val padding = if (compact) 10.dp else 14.dp
+    // Open main screen on widget tap
+    val openIntent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
+    }
 
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .background(colors.background)
             .cornerRadius(24.dp)
-            .clickable(actionStartActivity<MainActivity>())
+            .clickable(actionStartActivity(openIntent))
             .padding(padding),
         verticalAlignment = if (widgetSize == WidgetSize.LARGE) Alignment.Top else Alignment.CenterVertically
     ) {
@@ -190,7 +197,7 @@ private fun MediumContent(context: Context, data: WidgetData, colors: WidgetColo
             compact = compact
         )
         Spacer(modifier = GlanceModifier.defaultWeight())
-        RecordButton(context.getString(R.string.widget_record), colors)
+        RecordButton(context, context.getString(R.string.widget_record), colors)
     }
 }
 
@@ -251,7 +258,7 @@ private fun LargeContent(context: Context, data: WidgetData, colors: WidgetColor
     Spacer(modifier = GlanceModifier.height(4.dp))
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Spacer(modifier = GlanceModifier.defaultWeight())
-        RecordButton(context.getString(R.string.widget_record), colors)
+        RecordButton(context, context.getString(R.string.widget_record), colors)
     }
 }
 
@@ -363,12 +370,12 @@ private fun caloriesText(context: Context, data: WidgetData): String =
     "${Formatters.groupedNumber(data.calories.toLong())} ${context.getString(R.string.unit_kcal)}"
 
 @androidx.compose.runtime.Composable
-private fun RecordButton(label: String, colors: WidgetColors) {
+private fun RecordButton(context: Context, label: String, colors: WidgetColors) {
     Box(
         modifier = GlanceModifier
             .background(colors.accentContainer)
             .cornerRadius(12.dp)
-            .clickable(actionRunCallback<OpenRecordFromWidgetAction>())
+            .clickable(actionStartActivity(recordIntent(context)))
             .padding(horizontal = 9.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -380,22 +387,17 @@ private fun RecordButton(label: String, colors: WidgetColors) {
     }
 }
 
-class OpenRecordFromWidgetAction : ActionCallback {
-    override suspend fun onAction(
-        context: Context,
-        glanceId: GlanceId,
-        parameters: androidx.glance.action.ActionParameters
-    ) {
-        context.startActivity(
-            Intent(context, MainActivity::class.java).apply {
-                putExtra(MainActivity.EXTRA_OPEN_RECORD_FROM_WIDGET, true)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
-                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                    Intent.FLAG_ACTIVITY_SINGLE_TOP
-            }
-        )
+// Separate action for record button
+private const val ACTION_OPEN_RECORD = "com.stride.app.action.OPEN_RECORD"
+
+private fun recordIntent(context: Context): Intent =
+    Intent(context, MainActivity::class.java).apply {
+        action = ACTION_OPEN_RECORD
+        putExtra(MainActivity.EXTRA_OPEN_RECORD_FROM_WIDGET, true)
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
-}
 
 @androidx.compose.runtime.Composable
 private fun StatPill(

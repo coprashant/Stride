@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.location.Location
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.LifecycleService
@@ -22,8 +23,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 // Foreground route recorder
@@ -83,6 +89,7 @@ class RouteTrackingService : LifecycleService() {
         return START_STICKY
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private fun startTracking() {
         if (trackingJob?.isActive == true) return
 
@@ -116,7 +123,11 @@ class RouteTrackingService : LifecycleService() {
                 }
             }
 
-            locationDataSource.updates()
+            // Location updates stop while paused so the GPS chip can sleep
+            activityRepository.observeActive()
+                .map { it?.isPaused == true }
+                .distinctUntilChanged()
+                .flatMapLatest { paused -> if (paused) emptyFlow<Location>() else locationDataSource.updates() }
                 .filter { it.hasAccuracy() && it.accuracy <= Constants.MAX_LOCATION_ACCURACY_METERS }
                 .catch { error ->
                     Log.e(TAG, "Location stream failed", error)
@@ -160,11 +171,20 @@ class RouteTrackingService : LifecycleService() {
                     latitude = location.latitude,
                     longitude = location.longitude,
                     timestamp = location.time,
-                    altitude = if (location.hasAltitude()) location.altitude else null,
-                    speedMps = if (location.hasSpeed()) location.speed.toDouble() else null
+                    altitude = altitudeOf(location),
+                    speedMps = if (location.hasSpeed()) location.speed.toDouble() else null,
+                    accuracyMeters = location.accuracy
                 )
             )
         }
+    }
+
+    // Height above sea level is used when the phone offers it
+    private fun altitudeOf(location: Location): Double? = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && location.hasMslAltitude() ->
+            location.mslAltitudeMeters
+        location.hasAltitude() -> location.altitude
+        else -> null
     }
 
     private suspend fun safely(block: suspend () -> Unit) {

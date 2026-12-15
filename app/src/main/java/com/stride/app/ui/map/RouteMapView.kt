@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import android.os.SystemClock
 import android.view.MotionEvent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import org.osmdroid.views.overlay.CopyrightOverlay
 import org.osmdroid.views.overlay.Polyline
 import org.osmdroid.views.overlay.TilesOverlay
 
@@ -38,6 +40,8 @@ private const val NEPAL_ZOOM = 6.5
 private const val LIVE_ZOOM = 17.0
 private const val FIT_BORDER_PIXELS = 96
 private const val TINY_SPAN_DEGREES = 0.0002
+// The live map stops following the runner for a while after the user moves it
+private const val PAN_PAUSE_MILLIS = 8_000L
 
 @SuppressLint("ClickableViewAccessibility")
 @Composable
@@ -52,6 +56,7 @@ fun RouteMapView(
     val settings = LocalAppSettings.current
     val invertTiles = LocalIsDark.current && settings.darkMap
 
+    val touchClock = remember { TouchClock() }
     val mapView = remember {
         // Tile cache config must run before creating the first MapView
         MapConfig.ensure(context)
@@ -65,8 +70,10 @@ fun RouteMapView(
             controller.setCenter(NEPAL_CENTER)
             setOnTouchListener { view, event ->
                 when (event.action) {
-                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE ->
+                    MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                        touchClock.at = SystemClock.uptimeMillis()
                         view.parent?.requestDisallowInterceptTouchEvent(true)
+                    }
                     MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
                         view.parent?.requestDisallowInterceptTouchEvent(false)
                 }
@@ -99,18 +106,24 @@ fun RouteMapView(
         modifier = modifier,
         update = { view ->
             if (view.tileProvider.tileSource.name() != tileSource.name()) view.setTileSource(tileSource)
-            if (drawn.inverted != invertTiles) {
+            val invertChanged = drawn.inverted != invertTiles
+            if (invertChanged) {
                 view.overlayManager.tilesOverlay.setColorFilter(if (invertTiles) TilesOverlay.INVERT_COLORS else null)
                 drawn.inverted = invertTiles
             }
-            if (drawn.points !== points || drawn.lineColor != lineColor || drawn.fitRoute != fitRoute) {
-                renderRoute(view, points, lineColor, fitRoute)
+            if (invertChanged || drawn.points !== points || drawn.lineColor != lineColor || drawn.fitRoute != fitRoute) {
+                val recenter = SystemClock.uptimeMillis() - touchClock.at > PAN_PAUSE_MILLIS
+                renderRoute(view, points, lineColor, fitRoute, recenter, invertTiles)
                 drawn.points = points
                 drawn.lineColor = lineColor
                 drawn.fitRoute = fitRoute
             }
         }
     )
+}
+
+private class TouchClock {
+    var at: Long = 0L
 }
 
 private class DrawnRoute {
@@ -134,10 +147,27 @@ private fun dotMarker(view: MapView, position: GeoPoint, color: Int): Marker = M
     setOnMarkerClickListener { _, _ -> true }
 }
 
-private fun renderRoute(view: MapView, points: List<RoutePoint>, lineColor: Int, fitRoute: Boolean) {
+// The map data licence asks for a visible credit and the tile source supplies the text
+private fun addAttribution(view: MapView, lightText: Boolean) {
+    view.overlays.add(
+        CopyrightOverlay(view.context).apply {
+            setTextColor(if (lightText) Color.WHITE else Color.DKGRAY)
+        }
+    )
+}
+
+private fun renderRoute(
+    view: MapView,
+    points: List<RoutePoint>,
+    lineColor: Int,
+    fitRoute: Boolean,
+    recenter: Boolean,
+    lightText: Boolean
+) {
     view.overlays.clear()
 
     if (points.isEmpty()) {
+        addAttribution(view, lightText)
         view.tag = 0
         view.invalidate()
         return
@@ -167,6 +197,8 @@ private fun renderRoute(view: MapView, points: List<RoutePoint>, lineColor: Int,
         view.overlays.add(dotMarker(view, last, Color.rgb(33, 118, 255)))
     }
 
+    addAttribution(view, lightText)
+
     val previousCount = view.tag as? Int ?: 0
     if (previousCount != geoPoints.size) {
         if (fitRoute) {
@@ -180,7 +212,7 @@ private fun renderRoute(view: MapView, points: List<RoutePoint>, lineColor: Int,
             }
         } else {
             if (previousCount == 0) view.controller.setZoom(LIVE_ZOOM)
-            view.controller.animateTo(last)
+            if (previousCount == 0 || recenter) view.controller.animateTo(last)
         }
         view.tag = geoPoints.size
     }

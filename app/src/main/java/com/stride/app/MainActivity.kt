@@ -34,7 +34,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        openRecordFromWidget = intent.getBooleanExtra(EXTRA_OPEN_RECORD_FROM_WIDGET, false)
+        // A recreated activity must not repeat the widget action
+        openRecordFromWidget = savedInstanceState == null &&
+            intent.getBooleanExtra(EXTRA_OPEN_RECORD_FROM_WIDGET, false)
         setContent {
             val loaded by appViewModel.settings.collectAsStateWithLifecycle()
             val settings = loaded
@@ -73,7 +75,10 @@ class MainActivity : AppCompatActivity() {
                             darkTheme = dark,
                             bsAvailable = appViewModel.bsAvailable,
                             openRecordFromWidget = openRecordFromWidget,
-                            onWidgetActionHandled = { openRecordFromWidget = false }
+                            onWidgetActionHandled = {
+                                openRecordFromWidget = false
+                                intent.removeExtra(EXTRA_OPEN_RECORD_FROM_WIDGET)
+                            }
                         )
                     }
                 }

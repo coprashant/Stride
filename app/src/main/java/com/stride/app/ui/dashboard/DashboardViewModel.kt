@@ -11,6 +11,7 @@ import com.stride.app.domain.model.ServiceHealth
 import com.stride.app.domain.model.StreakInfo
 import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.domain.usecase.ObserveStreakUseCase
+import com.stride.app.domain.usecase.ObserveTodayIntradayStepsUseCase
 import com.stride.app.domain.usecase.ObserveTodayStepsUseCase
 import com.stride.app.domain.usecase.ObserveWeeklyStepsUseCase
 import com.stride.app.service.ServiceLauncher
@@ -30,6 +31,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
     observeTodaySteps: ObserveTodayStepsUseCase,
+    observeTodayIntradaySteps: ObserveTodayIntradayStepsUseCase,
     observeWeeklySteps: ObserveWeeklyStepsUseCase,
     observeStreak: ObserveStreakUseCase,
     private val settingsRepository: SettingsRepository,
@@ -40,16 +42,20 @@ class DashboardViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<DashboardUiState> = combine(
-        observeTodaySteps(),
+        combine(observeTodaySteps(), observeTodayIntradaySteps()) { today, buckets ->
+            today to buckets
+        },
         observeWeeklySteps(),
         settingsRepository.profile,
         settingsRepository.units,
         observeStreak()
-    ) { today, weekly, profile, units, streak ->
+    ) { todayAndBuckets, weekly, profile, units, streak ->
+        val (today, intradayBuckets) = todayAndBuckets
         DashboardUiState(
             isLoading = false,
             sensorAvailable = stepSensorDataSource.isAvailable,
             today = today,
+            intradayBuckets = intradayBuckets,
             weekly = weekly,
             profile = profile,
             units = units,

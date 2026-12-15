@@ -46,21 +46,25 @@ data class WidgetData(
 // The widget reads saved data directly so it keeps working without a network
 object WidgetDataLoader {
 
-    suspend fun load(context: Context, locale: Locale): WidgetData {
+    suspend fun load(context: Context, locale: Locale, includeWeek: Boolean = true): WidgetData {
         val entry = EntryPointAccessors.fromApplication(context.applicationContext, WidgetEntryPoint::class.java)
         val settings = entry.preferences().currentSettings()
         val stepRepository = entry.stepRepository()
         val today = stepRepository.observeToday().first()
-        val history = stepRepository.observeHistory().first()
-        val recentDays = stepRepository.observeLastDays(7).first()
-        val streak = StreakCalculator.calculate(history, entry.dateProvider().today())
+        // History is only read when the widget shows the streak and the week
+        val streak = if (includeWeek) {
+            StreakCalculator.calculate(stepRepository.observeHistory().first(), entry.dateProvider().today()).current
+        } else {
+            0
+        }
+        val recentDays = if (includeWeek) stepRepository.observeLastDays(7).first() else emptyList()
 
         return WidgetData(
             steps = today.steps,
             goal = today.goal,
             distanceMeters = FitnessEstimator.distanceMeters(today.steps, settings.profile),
             calories = FitnessEstimator.calories(today.steps, settings.profile),
-            streak = streak.current,
+            streak = streak,
             week = recentDays.map { day ->
                 WidgetDay(
                     steps = day.steps,

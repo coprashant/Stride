@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stride.app.R
 
@@ -17,6 +19,8 @@ import com.stride.app.R
 @Composable
 fun RecoveryDialog(viewModel: RecoveryViewModel = hiltViewModel()) {
     val interrupted by viewModel.interrupted.collectAsStateWithLifecycle()
+    // A recorder that died while the app stayed open is noticed on return
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.check() }
     if (!interrupted) return
 
     AlertDialog(

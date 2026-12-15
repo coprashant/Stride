@@ -1,9 +1,9 @@
 package com.stride.app.ui.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stride.app.core.date.AdDateProvider
-import android.net.Uri
 import com.stride.app.core.date.BsDateConverter
 import com.stride.app.data.backup.BackupManager
 import com.stride.app.data.backup.ExportSummary
@@ -13,13 +13,17 @@ import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.widget.WidgetUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.receiveAsFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -32,7 +36,7 @@ class SettingsViewModel @Inject constructor(
     dateProvider: AdDateProvider
 ) : ViewModel() {
 
-    // Null until the saved values are read so fields never start from fake defaults
+    // Null until saved values load
     val settings: StateFlow<AppSettings?> = settingsRepository.settings.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -68,7 +72,7 @@ class SettingsViewModel @Inject constructor(
             _backupBusy.value = true
             val result = backupManager.import(uri)
             _backupBusy.value = false
-            // Steps and records changed so the widget is redrawn
+            // Refresh widget after import
             if (result.isSuccess) widgetUpdater.refresh(force = true)
             backupChannel.send(
                 result.fold(
@@ -79,19 +83,42 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private var widgetRefreshJob: Job? = null
+
     fun update(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch {
             settingsRepository.update(transform)
+            scheduleWidgetRefresh()
+        }
+    }
+
+    // Debounce burst updates
+    private fun scheduleWidgetRefresh() {
+        widgetRefreshJob?.cancel()
+        widgetRefreshJob = viewModelScope.launch {
+            delay(WIDGET_REFRESH_DELAY_MILLIS)
             widgetUpdater.refresh(force = true)
         }
     }
 
-    // Shows the welcome flow again and the saved profile is used as the start values
+    // Flush pending refresh on clear
+    override fun onCleared() {
+        val hadPendingRefresh = widgetRefreshJob?.isActive == true
+        widgetRefreshJob?.cancel()
+        if (hadPendingRefresh) {
+            CoroutineScope(Dispatchers.Main.immediate).launch {
+                widgetUpdater.refresh(force = false)
+            }
+        }
+        super.onCleared()
+    }
+
+    // Restart intro with saved profile
     fun replayIntro() {
         update { it.copy(onboardingDone = false) }
     }
 
-    // Appearance and calendar and recording options go back to defaults while the profile is kept
+    // Reset preferences keeping profile
     fun resetPreferences() {
         update { current ->
             AppSettings(
@@ -102,6 +129,10 @@ class SettingsViewModel @Inject constructor(
                 units = current.units
             )
         }
+    }
+
+    companion object {
+        private const val WIDGET_REFRESH_DELAY_MILLIS = 600L
     }
 }
 

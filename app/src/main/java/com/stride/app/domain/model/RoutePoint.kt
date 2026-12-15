@@ -5,5 +5,6 @@ data class RoutePoint(
     val longitude: Double,
     val timestamp: Long,
     val altitude: Double? = null,
-    val speedMps: Double? = null
+    val speedMps: Double? = null,
+    val accuracyMeters: Float? = null
 )

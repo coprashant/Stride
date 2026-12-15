@@ -166,6 +166,7 @@ class ProgressViewModelTest {
     private object EmptySteps : StepRepository {
         override fun observeHistory() = flowOf(emptyList<DailySteps>())
         override fun observeToday() = error("Unused in calendar tests")
+        override fun observeTodayBuckets() = error("Unused in calendar tests")
         override fun observeLastDays(days: Int) = error("Unused in calendar tests")
         override suspend fun recordSensorReading(rawCounter: Long) = error("Unused in calendar tests")
         override suspend fun ensureTodayRow() = error("Unused in calendar tests")
