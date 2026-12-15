@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stride.app.R
 import com.stride.app.core.Constants
+import com.stride.app.domain.model.TodayMetricsDefaultView
 import com.stride.app.service.StepTrackingService
 import com.stride.app.ui.common.Appear
 import com.stride.app.ui.common.DayDetail
@@ -75,7 +76,9 @@ fun DashboardScreen(
     val permissions = rememberStridePermissions()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
-    var showWeeklyChart by rememberSaveable { mutableStateOf(false) }
+    var showWeeklyChart by rememberSaveable(settings.todayMetricsDefaultView) {
+        mutableStateOf(settings.todayMetricsDefaultView == TodayMetricsDefaultView.LAST_7_DAYS)
+    }
     var showWeeklyTable by rememberSaveable { mutableStateOf(false) }
     // Stored as epoch day so an open sheet survives configuration changes
     var selectedDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -231,7 +234,16 @@ fun DashboardScreen(
             Appear(index = 4) {
                 DashboardStepsChart(
                     showWeekly = showWeeklyChart,
-                    onShowWeeklyChange = { showWeeklyChart = it },
+                    onShowWeeklyChange = { showWeekly ->
+                        showWeeklyChart = showWeekly
+                        viewModel.updateTodayMetricsDefaultView(
+                            if (showWeekly) {
+                                TodayMetricsDefaultView.LAST_7_DAYS
+                            } else {
+                                TodayMetricsDefaultView.STEPS_TODAY
+                            }
+                        )
+                    },
                     intradayBuckets = state.intradayBuckets,
                     days = state.weekly,
                     goal = goal,

@@ -9,6 +9,7 @@ import com.stride.app.data.local.prefs.StridePreferences
 import com.stride.app.data.sensor.StepSensorDataSource
 import com.stride.app.domain.model.ServiceHealth
 import com.stride.app.domain.model.StreakInfo
+import com.stride.app.domain.model.TodayMetricsDefaultView
 import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.domain.usecase.ObserveStreakUseCase
 import com.stride.app.domain.usecase.ObserveTodayIntradayStepsUseCase
@@ -81,6 +82,12 @@ class DashboardViewModel @Inject constructor(
     )
 
     fun refreshNudge() = nudgeTick.update { it + 1 }
+
+    fun updateTodayMetricsDefaultView(view: TodayMetricsDefaultView) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(todayMetricsDefaultView = view) }
+        }
+    }
 
     // Day that was closed in this session so the dialog hides before the save finishes
     private val dismissedDay = MutableStateFlow<String?>(null)

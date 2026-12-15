@@ -82,6 +82,7 @@ import com.stride.app.domain.model.CalendarMode
 import com.stride.app.domain.model.DashboardMetric
 import com.stride.app.domain.model.MapStyle
 import com.stride.app.domain.model.ThemeMode
+import com.stride.app.domain.model.TodayMetricsDefaultView
 import com.stride.app.domain.model.UnitSystem
 import com.stride.app.ui.common.NoInsets
 import com.stride.app.ui.common.StrideTopBar
@@ -367,6 +368,23 @@ fun SettingsScreen(
                         text = stringResource(R.string.settings_dashboard_metrics_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    SettingLabel(stringResource(R.string.settings_default_today_view))
+                    ChoiceChips(
+                        options = listOf(
+                            ChoiceOption(
+                                TodayMetricsDefaultView.LAST_7_DAYS,
+                                stringResource(R.string.weekly_title)
+                            ),
+                            ChoiceOption(
+                                TodayMetricsDefaultView.STEPS_TODAY,
+                                stringResource(R.string.intraday_steps_title)
+                            )
+                        ),
+                        selected = settings.todayMetricsDefaultView,
+                        onSelect = { view ->
+                            viewModel.update { it.copy(todayMetricsDefaultView = view) }
+                        }
                     )
                     val order = (settings.dashboardMetricOrder + DashboardMetric.entries).distinct()
                     order.forEachIndexed { index, metric ->

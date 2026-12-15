@@ -108,10 +108,15 @@ private class CardPainter(
     // Pictures and the transparent card both need light text with a soft shadow
     private val overlay = clear || photoMode
     private val colors = themeColors(if (photoMode) CardTheme.CLEAR else options.theme)
-    private val typeface: Typeface? = ResourcesCompat.getFont(context, R.font.plus_jakarta_sans)
-
-    // Smaller type on the square card so the route keeps room
     private val bt = if (format == CardFormat.SQUARE) 0.78f else 1f
+    private val fontScale = options.fontScale.coerceIn(MIN_FONT_SCALE, MAX_FONT_SCALE)
+    private val textScale = fontScale * bt
+    private val typeface: Typeface? = when (options.fontFamily) {
+        CardFontFamily.STRIDE -> ResourcesCompat.getFont(context, R.font.plus_jakarta_sans)
+        CardFontFamily.SANS -> Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        CardFontFamily.SERIF -> Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+        CardFontFamily.MONOSPACE -> Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
+    }
 
     private val lineColor: Int = options.lineAccent?.let { accent ->
         val base = Palette.swatch(accent).toArgb()
@@ -124,27 +129,48 @@ private class CardPainter(
         val textLeft: Float
         val textRight: Float
         val brandTop: Float
-        val blockBottom: Float
+        val blockTop: Float
         val routeRect: RectF
+        val blockHeight = block(0f, 0f, 0f, false)
         if (wide) {
-            routeRect = RectF(pad, pad, w * 0.5f, h - pad)
             textLeft = w * 0.55f
             textRight = w - pad
             brandTop = pad
-            blockBottom = h - pad
+            val contentTop = brandTop + BRAND_HEIGHT + 40f
+            val contentBottom = h - pad
+            blockTop = positionBlockTop(contentTop, contentBottom, blockHeight)
+            routeRect = RectF(pad, pad, w * 0.5f, h - pad)
         } else {
             brandTop = format.safeTop.toFloat()
-            blockBottom = h - format.safeBottom
             textLeft = pad
             textRight = w - pad
-            val blockTop = blockBottom - block(0f, 0f, 0f, false)
-            routeRect = RectF(pad, brandTop + BRAND_HEIGHT + 40f, w - pad, blockTop - 40f)
+            val contentTop = brandTop + BRAND_HEIGHT + 40f
+            val contentBottom = h - format.safeBottom
+            blockTop = positionBlockTop(contentTop, contentBottom, blockHeight)
+            val routeTop: Float
+            val routeBottom: Float
+            if (options.contentPosition == CardContentPosition.TOP) {
+                routeTop = (blockTop + blockHeight + 40f).coerceAtMost(contentBottom)
+                routeBottom = contentBottom
+            } else {
+                routeTop = contentTop
+                routeBottom = (blockTop - 40f).coerceAtLeast(contentTop)
+            }
+            routeRect = RectF(pad, routeTop, w - pad, routeBottom)
         }
 
         drawBrand(textLeft, brandTop, textRight)
-        drawRoute(routeRect)
-        val height = block(textLeft, textRight, 0f, false)
-        block(textLeft, textRight, blockBottom - height, true)
+        if (options.showRoute) drawRoute(routeRect)
+        block(textLeft, textRight, blockTop, true)
+    }
+
+    private fun positionBlockTop(top: Float, bottom: Float, blockHeight: Float): Float {
+        val remaining = (bottom - top - blockHeight).coerceAtLeast(0f)
+        return top + when (options.contentPosition) {
+            CardContentPosition.TOP -> 0f
+            CardContentPosition.CENTER -> remaining / 2f
+            CardContentPosition.BOTTOM -> remaining
+        }
     }
 
     private fun drawBackground() {
@@ -226,7 +252,7 @@ private class CardPainter(
     private fun textPaint(color: Int, size: Float, weight: Int, spacing: Float = 0f): Paint {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = color
-        paint.textSize = size
+        paint.textSize = size * fontScale
         paint.letterSpacing = spacing
         if (typeface != null) {
             paint.typeface = typeface
@@ -245,6 +271,18 @@ private class CardPainter(
         val ellipsis = "\u2026"
         val count = paint.breakText(text, true, maxWidth - paint.measureText(ellipsis), null)
         return text.take(count).trimEnd() + ellipsis
+    }
+
+    private fun alignedTextX(left: Float, width: Float): Float = when (options.textAlignment) {
+        CardTextAlignment.LEFT -> left
+        CardTextAlignment.CENTER -> left + width / 2f
+        CardTextAlignment.RIGHT -> left + width
+    }
+
+    private fun textAlign(): Paint.Align = when (options.textAlignment) {
+        CardTextAlignment.LEFT -> Paint.Align.LEFT
+        CardTextAlignment.CENTER -> Paint.Align.CENTER
+        CardTextAlignment.RIGHT -> Paint.Align.RIGHT
     }
 
     // The name sits on the left and the activity type chip on the right
@@ -276,42 +314,76 @@ private class CardPainter(
         if (options.showTitle) {
             if (draw) {
                 val paint = textPaint(colors.text, 56f * bt, 800)
-                canvas.drawText(fit(data.title, paint, width), left, y + 50f * bt, paint)
+                paint.textAlign = textAlign()
+                canvas.drawText(
+                    fit(data.title, paint, width),
+                    alignedTextX(left, width),
+                    y + 50f * textScale,
+                    paint
+                )
             }
-            y += 70f * bt
+            y += 70f * textScale
         }
         if (options.showDate) {
             if (draw) {
                 val paint = textPaint(colors.sub, 34f * bt, 500)
-                canvas.drawText(fit(data.dateText, paint, width), left, y + 30f * bt, paint)
+                paint.textAlign = textAlign()
+                canvas.drawText(
+                    fit(data.dateText, paint, width),
+                    alignedTextX(left, width),
+                    y + 30f * textScale,
+                    paint
+                )
             }
-            y += 48f * bt
+            y += 48f * textScale
         }
-        if (options.showTitle || options.showDate) y += 24f * bt
+        if ((options.showTitle || options.showDate) && (options.showDistance || visibleStats().isNotEmpty())) {
+            y += 24f * textScale
+        }
 
-        if (draw) {
+        if (options.showDistance && draw) {
             val number = textPaint(colors.text, 190f * bt, 800)
             val unit = textPaint(colors.sub, 56f * bt, 600)
             val value = fit(data.distance.value, number, width * 0.75f)
-            canvas.drawText(value, left, y + 140f * bt, number)
-            val unitX = left + number.measureText(value) + 18f
-            canvas.drawText(fit(data.distance.unit, unit, right - unitX), unitX, y + 140f * bt, unit)
-        }
-        y += 190f * bt + 24f * bt
-
-        val stats = if (options.showExtras) data.core + data.extras else data.core
-        val columns = stats.size
-        val colWidth = width / columns
-        val valueSize = (if (columns > 2) 46f else 66f) * bt
-        val labelSize = 26f * bt
-        if (draw) {
-            stats.forEachIndexed { index, stat ->
-                drawStat(stat, left + colWidth * index, y, colWidth - 16f, labelSize, valueSize)
+            val valueWidth = number.measureText(value)
+            val gap = if (data.distance.unit.isEmpty()) 0f else 18f * textScale
+            val unitText = fit(data.distance.unit, unit, (width - valueWidth - gap).coerceAtLeast(0f))
+            val unitWidth = unit.measureText(unitText)
+            val contentWidth = valueWidth + gap + unitWidth
+            val start = when (options.textAlignment) {
+                CardTextAlignment.LEFT -> left
+                CardTextAlignment.CENTER -> left + (width - contentWidth) / 2f
+                CardTextAlignment.RIGHT -> right - contentWidth
+            }
+            canvas.drawText(value, start, y + 140f * textScale, number)
+            if (unitText.isNotEmpty()) {
+                canvas.drawText(unitText, start + valueWidth + gap, y + 140f * textScale, unit)
             }
         }
-        y += labelSize + 18f * bt + valueSize + 12f * bt
+        if (options.showDistance) y += 190f * textScale + 24f * textScale
+
+        val stats = visibleStats()
+        if (stats.isNotEmpty()) {
+            val columns = stats.size
+            val colWidth = width / columns
+            val valueSize = (if (columns > 2) 46f else 66f) * bt
+            val labelSize = 26f * bt
+            if (draw) {
+                stats.forEachIndexed { index, stat ->
+                    drawStat(stat, left + colWidth * index, y, colWidth - 16f, labelSize, valueSize)
+                }
+            }
+            y += labelSize * fontScale + 18f * textScale + valueSize * fontScale + 12f * textScale
+        }
 
         return y - startY
+    }
+
+    private fun visibleStats(): List<CardStat> = buildList {
+        if (options.showMovingTime) add(data.movingTime)
+        if (options.showPace) add(data.pace)
+        if (options.showElevation) add(data.elevation)
+        if (options.showCalories) add(data.calories)
     }
 
     private fun drawStat(stat: CardStat, x: Float, y: Float, maxWidth: Float, labelSize: Float, valueSize: Float) {
@@ -322,12 +394,29 @@ private class CardPainter(
         val labelText = if (stat.unit.isNotEmpty() && !fitsBeside) stat.label + " " + stat.unit else stat.label
 
         val label = textPaint(colors.sub, labelSize, 600, 0.06f)
-        canvas.drawText(fit(labelText.uppercase(Locale.getDefault()), label, maxWidth), x, y + labelSize, label)
+        label.textAlign = textAlign()
+        canvas.drawText(
+            fit(labelText.uppercase(Locale.getDefault()), label, maxWidth),
+            alignedTextX(x, maxWidth),
+            y + labelSize * fontScale,
+            label
+        )
 
-        val baseline = y + labelSize + 18f * bt + valueSize * 0.85f
-        canvas.drawText(fit(stat.value, value, maxWidth), x, baseline, value)
+        val baseline = y + labelSize * fontScale + 18f * textScale + valueSize * fontScale * 0.85f
+        val shownValue = fit(stat.value, value, if (fitsBeside) maxWidth - unit.measureText(stat.unit) - 10f else maxWidth)
+        val shownValueWidth = value.measureText(shownValue)
         if (fitsBeside) {
-            canvas.drawText(stat.unit, x + value.measureText(stat.value) + 10f, baseline, unit)
+            val groupWidth = shownValueWidth + 10f + unit.measureText(stat.unit)
+            val groupLeft = when (options.textAlignment) {
+                CardTextAlignment.LEFT -> x
+                CardTextAlignment.CENTER -> x + (maxWidth - groupWidth) / 2f
+                CardTextAlignment.RIGHT -> x + maxWidth - groupWidth
+            }
+            canvas.drawText(shownValue, groupLeft, baseline, value)
+            canvas.drawText(stat.unit, groupLeft + shownValueWidth + 10f, baseline, unit)
+        } else {
+            value.textAlign = textAlign()
+            canvas.drawText(shownValue, alignedTextX(x, maxWidth), baseline, value)
         }
     }
 
@@ -424,6 +513,8 @@ private class CardPainter(
     }
 
     private companion object {
+        const val MIN_FONT_SCALE = 0.7f
+        const val MAX_FONT_SCALE = 1.3f
         const val BRAND_HEIGHT = 84f
         const val BASE_STROKE = 16f
         const val MARKER_RADIUS = 14f

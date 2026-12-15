@@ -23,6 +23,12 @@ enum class CardFormat(val width: Int, val height: Int, val safeTop: Int, val saf
 
 enum class CardTheme { NIGHT, AURORA, SUNSET, PAPER, MONO, CLEAR }
 
+enum class CardFontFamily { STRIDE, SANS, SERIF, MONOSPACE }
+
+enum class CardTextAlignment { LEFT, CENTER, RIGHT }
+
+enum class CardContentPosition { TOP, CENTER, BOTTOM }
+
 enum class LineWidth(val factor: Float) { THIN(0.6f), NORMAL(1f), BOLD(1.5f) }
 
 // Color uses the theme gradients and photo uses the picture the person picked or took
@@ -39,9 +45,18 @@ data class CardOptions(
     // Null means the theme picks the line color
     val lineAccent: AccentColor? = null,
     val lineWidth: LineWidth = LineWidth.NORMAL,
+    val fontFamily: CardFontFamily = CardFontFamily.STRIDE,
+    val fontScale: Float = 1f,
+    val textAlignment: CardTextAlignment = CardTextAlignment.LEFT,
+    val contentPosition: CardContentPosition = CardContentPosition.BOTTOM,
     val showTitle: Boolean = true,
     val showDate: Boolean = true,
-    val showExtras: Boolean = false,
+    val showDistance: Boolean = true,
+    val showMovingTime: Boolean = true,
+    val showPace: Boolean = true,
+    val showElevation: Boolean = false,
+    val showCalories: Boolean = false,
+    val showRoute: Boolean = true,
     val showMarkers: Boolean = true,
     val showPattern: Boolean = true
 )
@@ -55,8 +70,10 @@ data class CardData(
     val title: String,
     val dateText: String,
     val distance: CardStat,
-    val core: List<CardStat>,
-    val extras: List<CardStat>,
+    val movingTime: CardStat,
+    val pace: CardStat,
+    val elevation: CardStat,
+    val calories: CardStat,
     val noRouteText: String,
     val points: List<RoutePoint>
 ) {
@@ -92,25 +109,21 @@ data class CardData(
                     value = Formatters.distanceValue(activity.distanceMeters, units),
                     unit = context.getString(if (metric) R.string.unit_km else R.string.unit_mi)
                 ),
-                core = listOf(
-                    CardStat(
-                        label = context.getString(R.string.label_moving_time),
-                        value = Formatters.duration(activity.movingTimeMillis),
-                        unit = ""
-                    ),
-                    pace
+                movingTime = CardStat(
+                    label = context.getString(R.string.label_moving_time),
+                    value = Formatters.duration(activity.movingTimeMillis),
+                    unit = ""
                 ),
-                extras = listOf(
-                    CardStat(
-                        label = context.getString(R.string.label_elevation),
-                        value = Formatters.elevationValue(activity.elevationGainMeters, units),
-                        unit = context.getString(if (metric) R.string.unit_m else R.string.unit_ft)
-                    ),
-                    CardStat(
-                        label = context.getString(R.string.label_calories),
-                        value = Formatters.groupedNumber(activity.caloriesKcal.toLong()),
-                        unit = context.getString(R.string.unit_kcal)
-                    )
+                pace = pace,
+                elevation = CardStat(
+                    label = context.getString(R.string.label_elevation),
+                    value = Formatters.elevationValue(activity.elevationGainMeters, units),
+                    unit = context.getString(if (metric) R.string.unit_m else R.string.unit_ft)
+                ),
+                calories = CardStat(
+                    label = context.getString(R.string.label_calories),
+                    value = Formatters.groupedNumber(activity.caloriesKcal.toLong()),
+                    unit = context.getString(R.string.unit_kcal)
                 ),
                 noRouteText = context.getString(R.string.share_no_route),
                 points = points

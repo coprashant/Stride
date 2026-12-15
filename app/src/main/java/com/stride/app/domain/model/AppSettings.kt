@@ -11,6 +11,8 @@ enum class AppFont { STRIDE, SYSTEM }
 
 enum class DashboardMetric { DISTANCE, CALORIES, REMAINING }
 
+enum class TodayMetricsDefaultView { LAST_7_DAYS, STEPS_TODAY }
+
 enum class MapStyle { STANDARD, TOPOGRAPHIC }
 
 // Every option the user can change in the settings page
@@ -29,6 +31,7 @@ data class AppSettings(
     val highContrast: Boolean = false,
     val dashboardMetricOrder: List<DashboardMetric> = DashboardMetric.entries.toList(),
     val dashboardVisibleMetrics: Set<DashboardMetric> = DashboardMetric.entries.toSet(),
+    val todayMetricsDefaultView: TodayMetricsDefaultView = TodayMetricsDefaultView.STEPS_TODAY,
     val calendarMode: CalendarMode = CalendarMode.BS,
     val firstDayOfWeek: DayOfWeek = DayOfWeek.SUNDAY,
     val defaultActivity: ActivityType = ActivityType.WALK,

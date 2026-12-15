@@ -5,6 +5,7 @@
     <string name="action_back">पछाडि</string>
     <string name="action_save">सुरक्षित गर्नुहोस्</string>
     <string name="action_cancel">रद्द गर्नुहोस्</string>
+    <string name="action_close">बन्द गर्नुहोस्</string>
     <string name="action_delete">मेटाउनुहोस्</string>
     <string name="action_rename">नाम बदल्नुहोस्</string>
     <string name="action_share">सारांश साझा गर्नुहोस्</string>
@@ -111,7 +112,27 @@
     <string name="activities_title">गतिविधिहरू</string>
     <string name="activities_empty">अहिलेसम्म कुनै गतिविधि छैन। आफ्नो पहिलो हिँडाइ, दौड, साइकल सवारी वा पदयात्रा रेकर्ड गर्नुहोस्।</string>
     <string name="activities_filter_all">सबै</string>
+    <string name="activities_filter_title">गतिविधि फिल्टरहरू</string>
+    <string name="activities_filter_open">गतिविधि फिल्टरहरू खोल्नुहोस्</string>
+    <string name="activities_filter_open_active">%1$d सक्रिय फिल्टरसहित गतिविधि फिल्टरहरू खोल्नुहोस्</string>
+    <string name="activities_filter_type">गतिविधिको प्रकार</string>
+    <string name="activities_filter_sort">क्रमबद्ध गर्नुहोस्</string>
+    <string name="activities_filter_clear_all">सबै हटाउनुहोस्</string>
+    <string name="activities_search">गतिविधिको नाम खोज्नुहोस्</string>
+    <string name="activities_search_clear">खोज मेटाउनुहोस्</string>
     <string name="activities_summary">%1$d गतिविधि, जम्मा %2$s</string>
+    <string name="activities_no_matches_title">मिल्ने गतिविधि भेटिएन</string>
+    <string name="activities_no_matches">खोज वा फिल्टर परिवर्तन गरेर हेर्नुहोस्।</string>
+    <string name="activities_sort_newest">नयाँ पहिले</string>
+    <string name="activities_sort_oldest">पुरानो पहिले</string>
+    <string name="activities_sort_distance">सबैभन्दा लामो दूरी</string>
+    <string name="activities_sort_duration">सबैभन्दा लामो समय</string>
+    <string name="activities_date_range">मिति दायरा</string>
+    <string name="activities_date_between">%1$s – %2$s</string>
+    <string name="activities_date_from">%1$s देखि</string>
+    <string name="activities_date_until">%1$s सम्म</string>
+    <string name="activities_date_apply">लागू गर्नुहोस्</string>
+    <string name="activities_date_clear">मेटाउनुहोस्</string>
 
     <string name="detail_splits">खण्डहरू</string>
     <string name="detail_elevation">उचाइ</string>
@@ -263,6 +284,7 @@
     <string name="settings_high_contrast_desc">पढ्न सजिलो बनाउन अक्षर, रङ र विभाजक गाढा बनाउनुहोस्</string>
     <string name="settings_dashboard_metrics">आजका तथ्यांक</string>
     <string name="settings_dashboard_metrics_desc">आजको पृष्ठमा देखिने तथ्यांक छान्नुहोस् र क्रम मिलाउनुहोस्</string>
+    <string name="settings_default_today_view">पूर्वनिर्धारित दृश्य</string>
     <string name="settings_metric_shown">आज देखिने</string>
     <string name="settings_metric_hidden">आज नदेखिने</string>
     <string name="settings_metric_move_up">%1$s अगाडि सार्नुहोस्</string>

@@ -20,6 +20,7 @@ import com.stride.app.domain.model.DashboardMetric
 import com.stride.app.domain.model.MapStyle
 import com.stride.app.domain.model.ServiceHealth
 import com.stride.app.domain.model.ThemeMode
+import com.stride.app.domain.model.TodayMetricsDefaultView
 import com.stride.app.domain.model.UnitSystem
 import java.io.IOException
 import java.time.DayOfWeek
@@ -60,6 +61,7 @@ class StridePreferences @Inject constructor(
         val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
         val DASHBOARD_METRIC_ORDER = stringPreferencesKey("dashboard_metric_order")
         val DASHBOARD_VISIBLE_METRICS = stringPreferencesKey("dashboard_visible_metrics")
+        val TODAY_METRICS_DEFAULT_VIEW = stringPreferencesKey("today_metrics_default_view")
         val CALENDAR_MODE = stringPreferencesKey("calendar_mode")
         val FIRST_DAY = stringPreferencesKey("first_day_of_week")
         val DEFAULT_ACTIVITY = stringPreferencesKey("default_activity")
@@ -123,6 +125,7 @@ class StridePreferences @Inject constructor(
             prefs[Keys.DASHBOARD_VISIBLE_METRICS] = DashboardMetric.entries
                 .filter { it in updated.dashboardVisibleMetrics }
                 .joinToString(",") { it.name }
+            prefs[Keys.TODAY_METRICS_DEFAULT_VIEW] = updated.todayMetricsDefaultView.name
             prefs[Keys.CALENDAR_MODE] = updated.calendarMode.name
             prefs[Keys.FIRST_DAY] = updated.firstDayOfWeek.name
             prefs[Keys.DEFAULT_ACTIVITY] = updated.defaultActivity.name
@@ -265,6 +268,10 @@ class StridePreferences @Inject constructor(
             highContrast = this[Keys.HIGH_CONTRAST] ?: defaults.highContrast,
             dashboardMetricOrder = metricOrder,
             dashboardVisibleMetrics = visibleMetrics,
+            todayMetricsDefaultView = enumOrDefault(
+                this[Keys.TODAY_METRICS_DEFAULT_VIEW],
+                defaults.todayMetricsDefaultView
+            ),
             calendarMode = enumOrDefault(this[Keys.CALENDAR_MODE], defaults.calendarMode),
             firstDayOfWeek = enumOrDefault(this[Keys.FIRST_DAY], defaults.firstDayOfWeek),
             defaultActivity = enumOrDefault(this[Keys.DEFAULT_ACTIVITY], defaults.defaultActivity),

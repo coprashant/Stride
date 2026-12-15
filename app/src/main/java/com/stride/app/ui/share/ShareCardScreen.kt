@@ -39,6 +39,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Straighten
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,6 +49,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -94,6 +96,7 @@ import com.stride.app.ui.theme.Palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private const val PREVIEW_SIDE = 960
 
@@ -360,6 +363,49 @@ fun ShareCardScreen(
                 )
             }
 
+            SettingsSection(title = stringResource(R.string.share_section_text), icon = Icons.Filled.TextFields) {
+                SettingLabel(title = stringResource(R.string.share_font_family))
+                ChoiceChips(
+                    options = CardFontFamily.entries.map {
+                        ChoiceOption(it, stringResource(fontFamilyLabel(it)))
+                    },
+                    selected = options.fontFamily,
+                    onSelect = { family -> viewModel.update { it.copy(fontFamily = family) } }
+                )
+
+                SettingLabel(
+                    title = stringResource(R.string.share_font_size),
+                    subtitle = stringResource(
+                        R.string.share_font_size_value,
+                        (options.fontScale * 100f).roundToInt()
+                    )
+                )
+                Slider(
+                    value = options.fontScale,
+                    onValueChange = { value -> viewModel.update { it.copy(fontScale = value) } },
+                    valueRange = 0.7f..1.3f,
+                    steps = 5
+                )
+
+                SettingLabel(title = stringResource(R.string.share_text_alignment))
+                ChoiceChips(
+                    options = CardTextAlignment.entries.map {
+                        ChoiceOption(it, stringResource(textAlignmentLabel(it)))
+                    },
+                    selected = options.textAlignment,
+                    onSelect = { alignment -> viewModel.update { it.copy(textAlignment = alignment) } }
+                )
+
+                SettingLabel(title = stringResource(R.string.share_content_position))
+                ChoiceChips(
+                    options = CardContentPosition.entries.map {
+                        ChoiceOption(it, stringResource(contentPositionLabel(it)))
+                    },
+                    selected = options.contentPosition,
+                    onSelect = { position -> viewModel.update { it.copy(contentPosition = position) } }
+                )
+            }
+
             SettingsSection(title = stringResource(R.string.share_section_details), icon = Icons.Filled.Tune) {
                 SwitchRow(
                     title = stringResource(R.string.share_show_title),
@@ -372,16 +418,42 @@ fun ShareCardScreen(
                     onCheckedChange = { value -> viewModel.update { it.copy(showDate = value) } }
                 )
                 SwitchRow(
-                    title = stringResource(R.string.share_show_extras),
-                    subtitle = stringResource(R.string.share_show_extras_hint),
-                    checked = options.showExtras,
-                    onCheckedChange = { value -> viewModel.update { it.copy(showExtras = value) } }
+                    title = stringResource(R.string.share_show_distance),
+                    checked = options.showDistance,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showDistance = value) } }
                 )
                 SwitchRow(
-                    title = stringResource(R.string.share_show_markers),
-                    checked = options.showMarkers,
-                    onCheckedChange = { value -> viewModel.update { it.copy(showMarkers = value) } }
+                    title = stringResource(R.string.share_show_moving_time),
+                    checked = options.showMovingTime,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showMovingTime = value) } }
                 )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_pace),
+                    checked = options.showPace,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showPace = value) } }
+                )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_elevation),
+                    checked = options.showElevation,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showElevation = value) } }
+                )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_calories),
+                    checked = options.showCalories,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showCalories = value) } }
+                )
+                SwitchRow(
+                    title = stringResource(R.string.share_show_route),
+                    checked = options.showRoute,
+                    onCheckedChange = { value -> viewModel.update { it.copy(showRoute = value) } }
+                )
+                if (options.showRoute) {
+                    SwitchRow(
+                        title = stringResource(R.string.share_show_markers),
+                        checked = options.showMarkers,
+                        onCheckedChange = { value -> viewModel.update { it.copy(showMarkers = value) } }
+                    )
+                }
                 if (options.background == BackgroundMode.COLOR) {
                     SwitchRow(
                         title = stringResource(R.string.share_show_pattern),
@@ -502,6 +574,25 @@ private fun widthLabel(width: LineWidth): Int = when (width) {
     LineWidth.THIN -> R.string.share_width_thin
     LineWidth.NORMAL -> R.string.share_width_normal
     LineWidth.BOLD -> R.string.share_width_bold
+}
+
+private fun fontFamilyLabel(fontFamily: CardFontFamily): Int = when (fontFamily) {
+    CardFontFamily.STRIDE -> R.string.share_font_stride
+    CardFontFamily.SANS -> R.string.share_font_sans
+    CardFontFamily.SERIF -> R.string.share_font_serif
+    CardFontFamily.MONOSPACE -> R.string.share_font_monospace
+}
+
+private fun textAlignmentLabel(alignment: CardTextAlignment): Int = when (alignment) {
+    CardTextAlignment.LEFT -> R.string.share_align_left
+    CardTextAlignment.CENTER -> R.string.share_align_center
+    CardTextAlignment.RIGHT -> R.string.share_align_right
+}
+
+private fun contentPositionLabel(position: CardContentPosition): Int = when (position) {
+    CardContentPosition.TOP -> R.string.share_position_top
+    CardContentPosition.CENTER -> R.string.share_position_center
+    CardContentPosition.BOTTOM -> R.string.share_position_bottom
 }
 
 private fun accentLabel(accent: AccentColor): Int = when (accent) {

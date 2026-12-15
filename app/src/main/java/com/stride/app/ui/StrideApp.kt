@@ -9,11 +9,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.FiberManualRecord
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -77,14 +72,15 @@ private fun shareCardRoute(id: Long) = "activity/$id/card"
 private data class BottomItem(
     val route: String,
     @StringRes val label: Int,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val selectedIcon: ImageVector
 )
 
 private val bottomItems = listOf(
-    BottomItem(ROUTE_TODAY, R.string.nav_today, Icons.Filled.Home),
-    BottomItem(ROUTE_RECORD, R.string.nav_record, Icons.Filled.FiberManualRecord),
-    BottomItem(ROUTE_ACTIVITIES, R.string.nav_activities, Icons.AutoMirrored.Filled.List),
-    BottomItem(ROUTE_PROGRESS, R.string.nav_progress, Icons.Filled.BarChart)
+    BottomItem(ROUTE_TODAY, R.string.nav_today, NavIcons.Today, NavIcons.TodaySelected),
+    BottomItem(ROUTE_RECORD, R.string.nav_record, NavIcons.Record, NavIcons.RecordSelected),
+    BottomItem(ROUTE_ACTIVITIES, R.string.nav_activities, NavIcons.Activities, NavIcons.ActivitiesSelected),
+    BottomItem(ROUTE_PROGRESS, R.string.nav_progress, NavIcons.Progress, NavIcons.ProgressSelected)
 )
 
 private const val PAGE_MILLIS = 300
@@ -98,7 +94,7 @@ fun StrideApp(
     openRecordFromWidget: Boolean = false,
     onWidgetActionHandled: () -> Unit = {}
 ) {
-    // The calendar falls back to AD when BS dates are not available
+    // fall back to AD without BS data
     val calendarMode = if (settings.calendarMode == CalendarMode.BS && bsAvailable) CalendarMode.BS else CalendarMode.AD
 
     CompositionLocalProvider(
@@ -107,7 +103,7 @@ fun StrideApp(
         LocalCalendarMode provides calendarMode,
         LocalIsDark provides darkTheme
     ) {
-        // New users see the welcome flow first
+        // onboarding first
         Crossfade(targetState = settings.onboardingDone, animationSpec = tween(350), label = "onboardingGate") { done ->
             if (done) MainContent(openRecordFromWidget, onWidgetActionHandled) else OnboardingScreen()
         }
@@ -147,8 +143,9 @@ private fun MainContent(
                         tonalElevation = androidx.compose.ui.unit.Dp.Hairline
                     ) {
                         bottomItems.forEach { item ->
+                            val selected = currentRoute == item.route
                             NavigationBarItem(
-                                selected = currentRoute == item.route,
+                                selected = selected,
                                 onClick = {
                                     navController.navigate(item.route) {
                                         popUpTo(navController.graph.findStartDestination().id) {
@@ -158,7 +155,13 @@ private fun MainContent(
                                         restoreState = true
                                     }
                                 },
-                                icon = { Icon(imageVector = item.icon, contentDescription = null) },
+                                icon = {
+                                    // filled when selected
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.icon,
+                                        contentDescription = null
+                                    )
+                                },
                                 label = { Text(text = stringResource(item.label)) },
                                 colors = NavigationBarItemDefaults.colors(
                                     indicatorColor = MaterialTheme.colorScheme.primaryContainer,
@@ -175,7 +178,7 @@ private fun MainContent(
                 navController = navController,
                 startDestination = ROUTE_TODAY,
                 modifier = Modifier.padding(padding),
-                // Tabs cross fade with a small upward drift
+                // tabs fade with small drift
                 enterTransition = { fadeIn(tween(FADE_MILLIS)) + slideInVertically(tween(FADE_MILLIS)) { it / 24 } },
                 exitTransition = { fadeOut(tween(120)) },
                 popEnterTransition = { fadeIn(tween(FADE_MILLIS)) },
