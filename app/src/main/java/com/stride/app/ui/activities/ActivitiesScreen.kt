@@ -1,6 +1,6 @@
 package com.stride.app.ui.activities
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,7 +28,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -37,7 +38,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -63,6 +63,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stride.app.R
@@ -405,40 +407,66 @@ private fun ActivityFiltersSheet(
                     style = MaterialTheme.typography.titleSmall,
                     color = colors.onSurfaceVariant
                 )
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                val hasDateRange = startDate != null || endDate != null
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(chipShape)
+                        .clickable(onClick = onDateRangeClick),
+                    shape = chipShape,
+                    color = if (hasDateRange) colors.primaryContainer else colors.surfaceContainerLow
                 ) {
-                    OutlinedButton(
-                        onClick = onDateRangeClick,
-                        shape = chipShape,
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.weight(1f)
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Filled.DateRange,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (hasDateRange) colors.primary else colors.surfaceContainerHigh
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.DateRange,
+                                contentDescription = null,
+                                tint = if (hasDateRange) colors.onPrimary else colors.onSurfaceVariant,
+                                modifier = Modifier
+                                    .padding(9.dp)
+                                    .size(20.dp)
+                            )
+                        }
                         Text(
-                            text = dateRangeLabel(
-                                start = startDate,
-                                end = endDate,
-                                locale = LocalConfiguration.current.locales[0]
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 8.dp),
-                            maxLines = 1,
+                            text = if (hasDateRange) {
+                                dateRangeLabel(
+                                    start = startDate,
+                                    end = endDate,
+                                    locale = LocalConfiguration.current.locales[0]
+                                )
+                            } else {
+                                stringResource(R.string.activities_date_select)
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = if (hasDateRange) FontWeight.Medium else FontWeight.Normal,
+                            color = if (hasDateRange) colors.onPrimaryContainer else colors.onSurface,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
-                    }
-                    if (startDate != null || endDate != null) {
-                        TextButton(onClick = onClearDate) {
-                            Text(stringResource(R.string.activities_date_clear))
+                        if (hasDateRange) {
+                            IconButton(onClick = onClearDate) {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = stringResource(R.string.activities_date_clear),
+                                    tint = colors.onPrimaryContainer
+                                )
+                            }
                         }
                     }
                 }
+                Text(
+                    text = stringResource(R.string.activities_date_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant
+                )
             }
 
             if (
@@ -528,43 +556,95 @@ private fun DateRangeFilterDialog(
     onApply: (LocalDate?, LocalDate?) -> Unit,
     onClear: () -> Unit
 ) {
+    val configuration = LocalConfiguration.current
+    val colors = MaterialTheme.colorScheme
     val pickerState = rememberDateRangePickerState(
         initialSelectedStartDateMillis = startDate?.toEpochMillis(),
         initialSelectedEndDateMillis = endDate?.toEpochMillis()
     )
-    DatePickerDialog(
+    val hasSelection = pickerState.selectedStartDateMillis != null
+
+    Dialog(
         onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    onApply(
-                        pickerState.selectedStartDateMillis?.toLocalDate(),
-                        pickerState.selectedEndDateMillis?.toLocalDate()
-                    )
-                },
-                enabled = pickerState.selectedStartDateMillis != null
-            ) {
-                Text(stringResource(R.string.activities_date_apply))
-            }
-        },
-        dismissButton = {
-            Row {
-                if (startDate != null || endDate != null) {
-                    TextButton(onClick = onClear) {
-                        Text(stringResource(R.string.activities_date_clear))
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = (configuration.screenHeightDp - 32).coerceAtLeast(420).dp)
+                .padding(horizontal = 12.dp, vertical = 16.dp),
+            shape = RoundedCornerShape(28.dp),
+            color = colors.surface,
+            tonalElevation = 6.dp
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.activities_date_range),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = stringResource(R.string.activities_date_picker_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
+                    IconButton(onClick = onDismiss) {
+                        Icon(
+                            imageVector = Icons.Filled.Close,
+                            contentDescription = stringResource(R.string.action_close)
+                        )
                     }
                 }
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel))
+
+                DateRangePicker(
+                    state = pickerState,
+                    title = null,
+                    showModeToggle = false,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 8.dp)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (hasSelection || startDate != null || endDate != null) {
+                        TextButton(onClick = onClear) {
+                            Text(stringResource(R.string.activities_date_clear))
+                        }
+                    }
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    Button(
+                        onClick = {
+                            onApply(
+                                pickerState.selectedStartDateMillis?.toLocalDate(),
+                                pickerState.selectedEndDateMillis?.toLocalDate()
+                            )
+                        },
+                        enabled = hasSelection
+                    ) {
+                        Text(stringResource(R.string.activities_date_apply))
+                    }
                 }
             }
         }
-    ) {
-        DateRangePicker(
-            state = pickerState,
-            title = { Text(stringResource(R.string.activities_date_range)) },
-            showModeToggle = false
-        )
     }
 }
 

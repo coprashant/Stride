@@ -128,6 +128,9 @@
     <string name="activities_sort_distance">सबैभन्दा लामो दूरी</string>
     <string name="activities_sort_duration">सबैभन्दा लामो समय</string>
     <string name="activities_date_range">मिति दायरा</string>
+    <string name="activities_date_select">सुरु र अन्त्य मिति छान्नुहोस्</string>
+    <string name="activities_date_hint">एउटा मिति वा पूरा दायरा छान्नुहोस्</string>
+    <string name="activities_date_picker_hint">पहिले सुरु मिति, त्यसपछि अन्त्य मिति ट्याप गर्नुहोस्</string>
     <string name="activities_date_between">%1$s – %2$s</string>
     <string name="activities_date_from">%1$s देखि</string>
     <string name="activities_date_until">%1$s सम्म</string>
@@ -330,4 +333,9 @@
     <string name="widget_goal_reached">लक्ष्य पूरा भयो</string>
     <string name="widget_record">रेकर्ड</string>
     <string name="widget_weekly_title">पछिल्ला ७ दिन</string>
+    <string name="widget_empty_title">तपाईं तयार भएपछि</string>
+    <string name="widget_empty_message">तपाईंका पहिलो पाइला यहाँ देखिनेछन्।</string>
+    <string name="widget_empty_small">पहिलो पाइला यहीँबाट सुरु हुन्छ</string>
+    <string name="widget_week_empty">यो हप्ता अझै पाइला रेकर्ड छैन। आफ्नो श्रृंखला सुरु गर्न एउटा पाइला चाल्नुहोस्।</string>
+    <string name="widget_refresh">ताजा गर्नुहोस्</string>
 </resources>

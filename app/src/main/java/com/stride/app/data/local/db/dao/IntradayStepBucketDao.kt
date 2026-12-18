@@ -2,6 +2,7 @@ package com.stride.app.data.local.db.dao
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Upsert
 import com.stride.app.data.local.db.entity.IntradayStepBucketEntity
 import kotlinx.coroutines.flow.Flow
 
@@ -10,6 +11,16 @@ interface IntradayStepBucketDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM intraday_step_buckets)")
     suspend fun hasAnyBuckets(): Boolean
+
+    // Blocking calls used by backup inside one transaction on a background thread
+    @Query("SELECT * FROM intraday_step_buckets ORDER BY adDate ASC, startHour ASC")
+    fun allForBackup(): List<IntradayStepBucketEntity>
+
+    @Query("SELECT * FROM intraday_step_buckets WHERE adDate = :adDate AND startHour = :startHour")
+    fun bucketForBackup(adDate: String, startHour: Int): IntradayStepBucketEntity?
+
+    @Upsert
+    fun upsertForBackup(entity: IntradayStepBucketEntity)
 
     @Query(
         """

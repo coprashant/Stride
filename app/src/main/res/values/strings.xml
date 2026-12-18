@@ -128,6 +128,9 @@
     <string name="activities_sort_distance">Longest distance</string>
     <string name="activities_sort_duration">Longest duration</string>
     <string name="activities_date_range">Date range</string>
+    <string name="activities_date_select">Select start and end dates</string>
+    <string name="activities_date_hint">Choose one date or a complete range</string>
+    <string name="activities_date_picker_hint">Tap a start date, then an end date</string>
     <string name="activities_date_between">%1$s – %2$s</string>
     <string name="activities_date_from">From %1$s</string>
     <string name="activities_date_until">Until %1$s</string>
@@ -330,4 +333,9 @@
     <string name="widget_goal_reached">Goal reached</string>
     <string name="widget_record">Record</string>
     <string name="widget_weekly_title">Last 7 days</string>
+    <string name="widget_empty_title">Ready when you are</string>
+    <string name="widget_empty_message">Your first steps will show up here.</string>
+    <string name="widget_empty_small">Your first steps start here</string>
+    <string name="widget_week_empty">No steps logged this week yet. Take one step to start your streak.</string>
+    <string name="widget_refresh">Refresh</string>
 </resources>

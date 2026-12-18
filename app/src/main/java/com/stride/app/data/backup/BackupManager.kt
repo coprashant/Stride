@@ -13,8 +13,10 @@ import com.stride.app.core.dispatcher.DispatcherProvider
 import com.stride.app.data.local.db.StrideDatabase
 import com.stride.app.data.local.db.dao.ActivityDao
 import com.stride.app.data.local.db.dao.DailyStepDao
+import com.stride.app.data.local.db.dao.IntradayStepBucketDao
 import com.stride.app.data.local.db.entity.ActivityEntity
 import com.stride.app.data.local.db.entity.DailyStepEntity
+import com.stride.app.data.local.db.entity.IntradayStepBucketEntity
 import com.stride.app.data.local.db.entity.RoutePointEntity
 import com.stride.app.domain.model.ActivityType
 import com.stride.app.domain.model.AppSettings
@@ -53,6 +55,7 @@ class BackupManager @Inject constructor(
     private val database: StrideDatabase,
     private val activityDao: ActivityDao,
     private val stepDao: DailyStepDao,
+    private val intradayStepBucketDao: IntradayStepBucketDao,
     private val bsConverter: BsDateConverter,
     private val dateProvider: AdDateProvider,
     private val dispatchers: DispatcherProvider,
@@ -103,6 +106,7 @@ class BackupManager @Inject constructor(
 
     private fun write(writer: JsonWriter, settings: AppSettings): ExportSummary {
         val days = stepDao.allForBackup()
+        val hourlySteps = intradayStepBucketDao.allForBackup()
         val activities = activityDao.finishedForBackup()
 
         writer.beginObject()
@@ -128,6 +132,20 @@ class BackupManager @Inject constructor(
             writer.name("steps").value(day.steps.toLong())
             writer.name("goal").value(day.goal.toLong())
             writer.name("updatedAt").value(day.updatedAt)
+            writer.endObject()
+        }
+        writer.endArray()
+
+        writer.name("hourlySteps").beginArray()
+        hourlySteps.forEach { bucket ->
+            writer.beginObject()
+            writer.name("date").value(bucket.adDate)
+            writer.name("bsDate").value(
+                parseDate(bucket.adDate)?.let { bsConverter.toDualDate(it).bsText }.orEmpty()
+            )
+            writer.name("hour").value(bucket.startHour.toLong())
+            writer.name("startHour").value(bucket.startHour.toLong())
+            writer.name("steps").value(bucket.steps.toLong())
             writer.endObject()
         }
         writer.endArray()
@@ -201,6 +219,10 @@ class BackupManager @Inject constructor(
                     val result = readDays(reader, today)
                     days += result.first
                     invalid += result.second
+                }
+                "hourlySteps", "intradaySteps" -> {
+                    requireHeader(knownApp, knownFormat)
+                    invalid += readHourlySteps(reader, today)
                 }
                 "activities" -> {
                     requireHeader(knownApp, knownFormat)
@@ -324,6 +346,59 @@ class BackupManager @Inject constructor(
         reader.endArray()
         flush()
         return changed to invalid
+    }
+
+    private fun readHourlySteps(reader: JsonReader, today: LocalDate): Int {
+        var invalid = 0
+        val batch = ArrayList<IntradayStepBucketEntity>(BATCH_SIZE)
+
+        fun flush() {
+            if (batch.isEmpty()) return
+            val rows = ArrayList(batch)
+            batch.clear()
+            database.runInTransaction(Runnable {
+                rows.forEach { row ->
+                    val existing = intradayStepBucketDao.bucketForBackup(row.adDate, row.startHour)
+                    if (existing == null) {
+                        intradayStepBucketDao.upsertForBackup(row)
+                    } else if (row.steps > existing.steps) {
+                        intradayStepBucketDao.upsertForBackup(row)
+                    }
+                }
+            })
+        }
+
+        reader.beginArray()
+        while (reader.hasNext()) {
+            var date: String? = null
+            var hour = -1
+            var steps = -1L
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "date" -> date = reader.nextStringOrNull()
+                    "startHour", "hour" -> hour = reader.nextLongOrDefault(-1L).toInt()
+                    "steps" -> steps = reader.nextLongOrDefault(-1L)
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+
+            val day = parseDate(date)
+            if (day == null || day.isAfter(today) || hour !in 0..23 || steps < 0L) {
+                invalid++
+            } else {
+                batch += IntradayStepBucketEntity(
+                    adDate = day.toString(),
+                    startHour = hour,
+                    steps = steps.coerceAtMost(MAX_DAILY_STEPS)
+                )
+                if (batch.size >= BATCH_SIZE) flush()
+            }
+        }
+        reader.endArray()
+        flush()
+        return invalid
     }
 
     private fun readDay(reader: JsonReader, today: LocalDate): DailyStepEntity? {
@@ -502,7 +577,7 @@ class BackupManager @Inject constructor(
 
     private companion object {
         const val APP_ID = "stride"
-        const val FORMAT_VERSION = 1
+        const val FORMAT_VERSION = 2
         const val BATCH_SIZE = 200
         const val MAX_DAILY_STEPS = 500_000L
         const val MAX_CALORIES = 100_000L
