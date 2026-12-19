@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.provider.Settings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,8 +22,12 @@ class StepSensorDataSource @Inject constructor(
 ) {
     private val sensorManager: SensorManager? = context.getSystemService(SensorManager::class.java)
     private val stepSensor: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
+    private val contentResolver = context.contentResolver
 
     val isAvailable: Boolean get() = stepSensor != null
+
+    fun bootCount(): Int =
+        Settings.Global.getInt(contentResolver, Settings.Global.BOOT_COUNT, -1)
 
     // Emits the raw counter value which is steps since last device reboot
     fun readings(): Flow<Long> = stream(REPORT_LATENCY_MICROS)

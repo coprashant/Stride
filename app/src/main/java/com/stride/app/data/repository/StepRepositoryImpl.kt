@@ -13,6 +13,7 @@ import com.stride.app.data.local.db.dao.IntradayStepBucketDao
 import com.stride.app.data.local.db.entity.DailyStepEntity
 import com.stride.app.data.local.prefs.StridePreferences
 import com.stride.app.data.mapper.toDomain
+import com.stride.app.data.sensor.StepSensorDataSource
 import com.stride.app.domain.model.DailySteps
 import com.stride.app.domain.model.IntradayStepBucket
 import com.stride.app.domain.repository.StepRepository
@@ -36,6 +37,7 @@ import kotlinx.coroutines.withContext
 class StepRepositoryImpl @Inject constructor(
     private val dao: DailyStepDao,
     private val intradayStepBucketDao: IntradayStepBucketDao,
+    private val sensorDataSource: StepSensorDataSource,
     private val preferences: StridePreferences,
     private val dateProvider: AdDateProvider,
     private val bsConverter: BsDateConverter,
@@ -119,7 +121,13 @@ class StepRepositoryImpl @Inject constructor(
                 val state = preferences.updateStepState { previous ->
                     previousState = previous
                     update = StepBaselineCalculator.calculateWithCarry(
-                        previous, rawCounter, today, now, zone, seed
+                        previous = previous,
+                        rawCounter = rawCounter,
+                        today = today,
+                        nowMillis = now,
+                        zone = zone,
+                        seedSteps = seed,
+                        bootCount = sensorDataSource.bootCount()
                     )
                     closed = update.closed
                     update.state

@@ -46,6 +46,7 @@ class StridePreferences @Inject constructor(
         val LAST_RAW = longPreferencesKey("last_raw")
         val STEPS = longPreferencesKey("steps")
         val LAST_AT = longPreferencesKey("last_at")
+        val BOOT_COUNT = intPreferencesKey("boot_count")
         val GOAL = intPreferencesKey("goal")
         val HEIGHT_CM = intPreferencesKey("height_cm")
         val WEIGHT_KG = intPreferencesKey("weight_kg")
@@ -221,6 +222,7 @@ class StridePreferences @Inject constructor(
             prefs[Keys.LAST_RAW] = updated.lastRaw
             prefs[Keys.STEPS] = updated.steps
             prefs[Keys.LAST_AT] = updated.lastAt
+            prefs[Keys.BOOT_COUNT] = updated.bootCount
             result = updated
         }
         if (safeData.first()[Keys.STEP_MIGRATED] != true) {
@@ -302,7 +304,8 @@ class StridePreferences @Inject constructor(
             baseline = this[Keys.BASELINE] ?: 0L,
             lastRaw = this[Keys.LAST_RAW] ?: 0L,
             steps = this[Keys.STEPS] ?: 0L,
-            lastAt = this[Keys.LAST_AT] ?: 0L
+            lastAt = this[Keys.LAST_AT] ?: 0L,
+            bootCount = this[Keys.BOOT_COUNT] ?: -1
         )
     }
 

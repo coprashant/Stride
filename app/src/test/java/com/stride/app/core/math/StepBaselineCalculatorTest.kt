@@ -44,6 +44,78 @@ class StepBaselineCalculatorTest {
     }
 
     @Test
+    fun staleResetOnSameBootDoesNotAddSteps() {
+        var state = StepBaselineCalculator.calculate(
+            null,
+            100_500L,
+            day1,
+            bootCount = 7
+        )
+        state = StepBaselineCalculator.calculate(
+            state,
+            102_000L,
+            day1,
+            bootCount = 7
+        )
+        assertEquals(1_500L, state.steps)
+
+        state = StepBaselineCalculator.calculate(
+            state,
+            2_500L,
+            day1,
+            bootCount = 7
+        )
+
+        assertEquals(1_500L, state.steps)
+        assertEquals(102_000L, state.lastRaw)
+    }
+
+    @Test
+    fun lowerCounterAfterRealRebootKeepsTodaysSteps() {
+        var state = StepBaselineCalculator.calculate(
+            null,
+            100_500L,
+            day1,
+            bootCount = 7
+        )
+        state = StepBaselineCalculator.calculate(
+            state,
+            102_000L,
+            day1,
+            bootCount = 7
+        )
+        state = StepBaselineCalculator.calculate(
+            state,
+            50L,
+            day1,
+            bootCount = 8
+        )
+
+        assertEquals(1_550L, state.steps)
+        assertEquals(8, state.bootCount)
+    }
+
+    @Test
+    fun sameBootResetAtMidnightStartsNewDayWithoutOldCounterTotal() {
+        val previous = StepBaselineCalculator.calculate(
+            null,
+            100_500L,
+            day1,
+            bootCount = 7
+        )
+
+        val state = StepBaselineCalculator.calculate(
+            previous,
+            40L,
+            day2,
+            bootCount = 7
+        )
+
+        assertEquals(0L, state.steps)
+        assertEquals(40L, state.baseline)
+    }
+
+    @Test
     fun midnightRolloverCarriesStepsSinceLastReading() {
         var state = StepBaselineCalculator.calculate(null, 1000L, day1)
         state = StepBaselineCalculator.calculate(state, 1500L, day1)
