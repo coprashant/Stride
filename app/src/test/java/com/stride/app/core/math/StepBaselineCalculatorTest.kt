@@ -1,7 +1,9 @@
 package com.stride.app.core.math
 
+import com.stride.app.domain.model.StepSensorSource
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StepBaselineCalculatorTest {
@@ -96,6 +98,31 @@ class StepBaselineCalculatorTest {
     }
 
     @Test
+    fun realRebootCountsNewCounterEvenWhenItIsHigherThanOldValue() {
+        var state = StepBaselineCalculator.calculate(
+            null,
+            100L,
+            day1,
+            bootCount = 7
+        )
+        state = StepBaselineCalculator.calculate(
+            state,
+            140L,
+            day1,
+            bootCount = 7
+        )
+
+        state = StepBaselineCalculator.calculate(
+            state,
+            200L,
+            day1,
+            bootCount = 8
+        )
+
+        assertEquals(240L, state.steps)
+    }
+
+    @Test
     fun sameBootResetAtMidnightStartsNewDayWithoutOldCounterTotal() {
         val previous = StepBaselineCalculator.calculate(
             null,
@@ -149,5 +176,217 @@ class StepBaselineCalculatorTest {
         state = StepBaselineCalculator.calculate(state, 1300L, day1)
         val again = StepBaselineCalculator.calculate(state, 1300L, day1)
         assertEquals(300L, again.steps)
+    }
+
+    @Test
+    fun persistentLowerCounterOnSameBootRecoversAfterSecondReading() {
+        var state = StepBaselineCalculator.calculate(
+            previous = null,
+            rawCounter = 1_000L,
+            today = day1,
+            bootCount = 7
+        )
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 1_200L,
+            today = day1,
+            bootCount = 7
+        )
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 10L,
+            today = day1,
+            bootCount = 7
+        )
+        assertEquals(200L, state.steps)
+        assertEquals(10L, state.resetCandidateRaw)
+
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 15L,
+            today = day1,
+            bootCount = 7
+        )
+
+        assertEquals(215L, state.steps)
+        assertNull(state.resetCandidateRaw)
+    }
+
+    @Test
+    fun firstReadingAfterBootTodayCountsStepsSinceBoot() {
+        val bootedAt = day1.atTime(6, 0).atZone(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+
+        val state = StepBaselineCalculator.calculate(
+            previous = null,
+            rawCounter = 850L,
+            today = day1,
+            bootCount = 9,
+            bootedAtMillis = bootedAt
+        )
+
+        assertEquals(850L, state.steps)
+        assertEquals(0L, state.baseline)
+    }
+
+    @Test
+    fun incrementalFallbackPreservesCounterTotalWithoutDoubleCountingResume() {
+        var state = StepBaselineCalculator.calculate(
+            previous = null,
+            rawCounter = 10_000L,
+            today = day1,
+            bootCount = 4
+        )
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 10_120L,
+            today = day1,
+            bootCount = 4
+        )
+        state = StepBaselineCalculator.calculateIncremental(
+            previous = state,
+            incrementalSteps = 3L,
+            today = day1,
+            nowMillis = 1L,
+            sensorSource = StepSensorSource.DETECTOR,
+            bootCount = 4
+        ).state
+        assertEquals(123L, state.steps)
+
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 10_123L,
+            today = day1,
+            bootCount = 4
+        )
+        assertEquals(123L, state.steps)
+
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 10_130L,
+            today = day1,
+            bootCount = 4
+        )
+        assertEquals(130L, state.steps)
+    }
+
+    @Test
+    fun incrementalFallbackStartsNewDayWithOnlyNewEvent() {
+        val previous = StepState(
+            date = day1,
+            baseline = 100L,
+            lastRaw = 300L,
+            steps = 200L,
+            bootCount = 4,
+            sensorSource = StepSensorSource.DETECTOR
+        )
+
+        val state = StepBaselineCalculator.calculateIncremental(
+            previous = previous,
+            incrementalSteps = 1L,
+            today = day2,
+            nowMillis = 1L,
+            sensorSource = StepSensorSource.DETECTOR,
+            bootCount = 4
+        ).state
+
+        assertEquals(day2, state.date)
+        assertEquals(1L, state.steps)
+    }
+
+    @Test
+    fun resumedCounterRecoversStepsMissedByFallback() {
+        var state = StepBaselineCalculator.calculate(
+            previous = null,
+            rawCounter = 10_000L,
+            today = day1,
+            bootCount = 4
+        )
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 10_120L,
+            today = day1,
+            bootCount = 4
+        )
+        state = StepBaselineCalculator.calculateIncremental(
+            previous = state,
+            incrementalSteps = 7L,
+            today = day1,
+            nowMillis = 1L,
+            sensorSource = StepSensorSource.DETECTOR,
+            bootCount = 4
+        ).state
+
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 10_130L,
+            today = day1,
+            bootCount = 4
+        )
+
+        assertEquals(130L, state.steps)
+    }
+
+    @Test
+    fun rebootTodayCountsCurrentBootAfterMultiDayGap() {
+        val oldState = StepState(
+            date = day1.minusDays(3),
+            baseline = 1_000L,
+            lastRaw = 1_200L,
+            steps = 200L,
+            bootCount = 4
+        )
+        val bootedAt = day1.atTime(6, 0).atZone(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
+
+        val state = StepBaselineCalculator.calculate(
+            previous = oldState,
+            rawCounter = 850L,
+            today = day1,
+            bootCount = 5,
+            bootedAtMillis = bootedAt
+        )
+
+        assertEquals(850L, state.steps)
+    }
+
+    @Test
+    fun fallbackKeepsAllStepsAfterRebootBeforeCounterReturns() {
+        var state = StepBaselineCalculator.calculate(
+            previous = null,
+            rawCounter = 1_000L,
+            today = day1,
+            bootCount = 4
+        )
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 1_100L,
+            today = day1,
+            bootCount = 4
+        )
+        state = StepBaselineCalculator.calculateIncremental(
+            previous = state,
+            incrementalSteps = 1L,
+            today = day1,
+            nowMillis = 1L,
+            sensorSource = StepSensorSource.DETECTOR,
+            bootCount = 5
+        ).state
+        state = StepBaselineCalculator.calculateIncremental(
+            previous = state,
+            incrementalSteps = 1L,
+            today = day1,
+            nowMillis = 2L,
+            sensorSource = StepSensorSource.DETECTOR,
+            bootCount = 5
+        ).state
+
+        assertEquals(102L, state.steps)
+
+        state = StepBaselineCalculator.calculate(
+            previous = state,
+            rawCounter = 5L,
+            today = day1,
+            bootCount = 5
+        )
+        assertEquals(105L, state.steps)
     }
 }

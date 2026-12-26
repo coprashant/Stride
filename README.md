@@ -23,7 +23,7 @@ A modern, privacy-focused step counter and GPS activity tracker for Android. Bui
 ## Features
 
 ### Today Dashboard
-* **Continuous Step Tracking:** Runs reliably all day using a dedicated health foreground service with a live progress notification.
+* **Continuous Step Tracking:** Uses the hardware step counter when available, with step-detector and accelerometer fallbacks on less common devices, all coordinated by a health foreground service.
 * **Interactive Goal Ring:** Animated progress ring displaying daily steps, distance, calories burned, remaining steps, and current streak.
 * **7-Day History Chart:** Visualizes weekly progress against your daily goal line; tap any bar to inspect that day's detailed metrics.
 * **Streak Tracking & Celebrations:** Features a dynamic streak flame that ignites upon hitting your daily target, a 7-day rolling strip, a one-time spark celebration animation, and optional goal-completion notifications.
@@ -88,7 +88,7 @@ com.stride.app
 ### Prerequisites
 * **Android Studio Ladybug** (or newer)
 * **JDK 17**
-* **Physical Android Device** running Android 8.0 (API 26) or higher *(Recommended: Android emulators typically lack hardware step-counter sensors).*
+* **Physical Android Device** running Android 8.0 (API 26) or higher *(Recommended: emulators typically lack realistic motion-sensor input).*
 
 ### Installation & Setup
 

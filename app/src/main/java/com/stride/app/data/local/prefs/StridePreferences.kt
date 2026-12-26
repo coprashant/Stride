@@ -19,6 +19,7 @@ import com.stride.app.domain.model.CalendarMode
 import com.stride.app.domain.model.DashboardMetric
 import com.stride.app.domain.model.MapStyle
 import com.stride.app.domain.model.ServiceHealth
+import com.stride.app.domain.model.StepSensorSource
 import com.stride.app.domain.model.ThemeMode
 import com.stride.app.domain.model.TodayMetricsDefaultView
 import com.stride.app.domain.model.UnitSystem
@@ -47,6 +48,11 @@ class StridePreferences @Inject constructor(
         val STEPS = longPreferencesKey("steps")
         val LAST_AT = longPreferencesKey("last_at")
         val BOOT_COUNT = intPreferencesKey("boot_count")
+        val SENSOR_SOURCE = stringPreferencesKey("sensor_source")
+        val RESET_CANDIDATE_RAW = longPreferencesKey("reset_candidate_raw")
+        val LAST_COUNTER_RAW = longPreferencesKey("last_counter_raw")
+        val LAST_COUNTER_BOOT_COUNT = intPreferencesKey("last_counter_boot_count")
+        val FALLBACK_STEPS_SINCE_COUNTER = longPreferencesKey("fallback_steps_since_counter")
         val GOAL = intPreferencesKey("goal")
         val HEIGHT_CM = intPreferencesKey("height_cm")
         val WEIGHT_KG = intPreferencesKey("weight_kg")
@@ -223,6 +229,15 @@ class StridePreferences @Inject constructor(
             prefs[Keys.STEPS] = updated.steps
             prefs[Keys.LAST_AT] = updated.lastAt
             prefs[Keys.BOOT_COUNT] = updated.bootCount
+            prefs[Keys.SENSOR_SOURCE] = updated.sensorSource.name
+            updated.resetCandidateRaw
+                ?.let { prefs[Keys.RESET_CANDIDATE_RAW] = it }
+                ?: prefs.remove(Keys.RESET_CANDIDATE_RAW)
+            updated.lastCounterRaw
+                ?.let { prefs[Keys.LAST_COUNTER_RAW] = it }
+                ?: prefs.remove(Keys.LAST_COUNTER_RAW)
+            prefs[Keys.LAST_COUNTER_BOOT_COUNT] = updated.lastCounterBootCount
+            prefs[Keys.FALLBACK_STEPS_SINCE_COUNTER] = updated.fallbackStepsSinceCounter
             result = updated
         }
         if (safeData.first()[Keys.STEP_MIGRATED] != true) {
@@ -305,7 +320,13 @@ class StridePreferences @Inject constructor(
             lastRaw = this[Keys.LAST_RAW] ?: 0L,
             steps = this[Keys.STEPS] ?: 0L,
             lastAt = this[Keys.LAST_AT] ?: 0L,
-            bootCount = this[Keys.BOOT_COUNT] ?: -1
+            bootCount = this[Keys.BOOT_COUNT] ?: -1,
+            sensorSource = enumValueOrNull<StepSensorSource>(this[Keys.SENSOR_SOURCE])
+                ?: StepSensorSource.COUNTER,
+            resetCandidateRaw = this[Keys.RESET_CANDIDATE_RAW],
+            lastCounterRaw = this[Keys.LAST_COUNTER_RAW],
+            lastCounterBootCount = this[Keys.LAST_COUNTER_BOOT_COUNT] ?: -1,
+            fallbackStepsSinceCounter = this[Keys.FALLBACK_STEPS_SINCE_COUNTER] ?: 0L
         )
     }
 
@@ -313,4 +334,7 @@ class StridePreferences @Inject constructor(
         if (name == null) return default
         return enumValues<T>().firstOrNull { it.name == name } ?: default
     }
+
+    private inline fun <reified T : Enum<T>> enumValueOrNull(name: String?): T? =
+        name?.let { enumValues<T>().firstOrNull { value -> value.name == it } }
 }

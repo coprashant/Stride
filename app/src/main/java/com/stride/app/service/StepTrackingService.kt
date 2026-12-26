@@ -10,6 +10,7 @@ import com.stride.app.core.Constants
 import com.stride.app.core.flow.throttleLatest
 import com.stride.app.data.sensor.StepSensorDataSource
 import com.stride.app.domain.model.DailySteps
+import com.stride.app.domain.model.StepSensorReading
 import com.stride.app.domain.usecase.ObserveTodayStepsUseCase
 import com.stride.app.domain.usecase.RecordSensorReadingUseCase
 import com.stride.app.widget.WidgetUpdater
@@ -54,11 +55,12 @@ class StepTrackingService : LifecycleService() {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
         )
         if (!started || !sensorDataSource.isAvailable) {
+            markStartFailed()
             stopSelf()
             return START_NOT_STICKY
         }
 
-        isRunning = true
+        markStarted()
         startTracking()
         return START_STICKY
     }
@@ -75,8 +77,11 @@ class StepTrackingService : LifecycleService() {
             healthTracker.markStarted()
             launch {
                 sensorDataSource.readings()
-                    .catch { error -> Log.e(TAG, "Step sensor stream failed", error) }
-                    .collect { raw -> saveReading(raw) }
+                    .catch { error ->
+                        Log.e(TAG, "Step sensor stream failed", error)
+                        stopSelf()
+                    }
+                    .collect { reading -> saveReading(reading) }
             }
             launch {
                 // Steps arrive in small batches so the notification and goal check run every few seconds
@@ -100,9 +105,9 @@ class StepTrackingService : LifecycleService() {
         }
     }
 
-    private suspend fun saveReading(raw: Long) {
+    private suspend fun saveReading(reading: StepSensorReading) {
         try {
-            recordSensorReading(raw)
+            recordSensorReading(reading)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -121,7 +126,7 @@ class StepTrackingService : LifecycleService() {
     }
 
     override fun onDestroy() {
-        isRunning = false
+        markStopped()
         // Mark stop when started
         if (trackingJob != null) healthTracker.markStopped()
         trackingJob?.cancel()
@@ -137,5 +142,29 @@ class StepTrackingService : LifecycleService() {
         @Volatile
         var isRunning: Boolean = false
             private set
+
+        @Volatile
+        private var startRequested: Boolean = false
+
+        val isRunningOrStarting: Boolean
+            get() = isRunning || startRequested
+
+        internal fun markStartRequested() {
+            startRequested = true
+        }
+
+        internal fun markStartFailed() {
+            startRequested = false
+        }
+
+        private fun markStarted() {
+            startRequested = false
+            isRunning = true
+        }
+
+        private fun markStopped() {
+            startRequested = false
+            isRunning = false
+        }
     }
 }

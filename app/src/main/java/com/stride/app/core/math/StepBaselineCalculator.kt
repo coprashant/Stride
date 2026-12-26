@@ -1,5 +1,7 @@
 package com.stride.app.core.math
 
+import com.stride.app.domain.model.StepSensorSource
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -14,7 +16,12 @@ data class StepState(
     val lastRaw: Long,
     val steps: Long,
     val lastAt: Long = 0L,
-    val bootCount: Int = UNKNOWN_BOOT_COUNT
+    val bootCount: Int = UNKNOWN_BOOT_COUNT,
+    val sensorSource: StepSensorSource = StepSensorSource.COUNTER,
+    val resetCandidateRaw: Long? = null,
+    val lastCounterRaw: Long? = null,
+    val lastCounterBootCount: Int = UNKNOWN_BOOT_COUNT,
+    val fallbackStepsSinceCounter: Long = 0L
 )
 
 // closed lists finished days that gained steps because of a late reading
@@ -35,7 +42,8 @@ object StepBaselineCalculator {
         nowMillis: Long = 0L,
         zone: ZoneId = ZoneOffset.UTC,
         seedSteps: Long = 0L,
-        bootCount: Int = UNKNOWN_BOOT_COUNT
+        bootCount: Int = UNKNOWN_BOOT_COUNT,
+        bootedAtMillis: Long = 0L
     ): StepState = calculateWithCarry(
         previous,
         rawCounter,
@@ -43,7 +51,8 @@ object StepBaselineCalculator {
         nowMillis,
         zone,
         seedSteps,
-        bootCount
+        bootCount,
+        bootedAtMillis
     ).state
 
     // seedSteps is the count already saved for today and it is used when the state was lost
@@ -54,7 +63,9 @@ object StepBaselineCalculator {
         nowMillis: Long = 0L,
         zone: ZoneId = ZoneOffset.UTC,
         seedSteps: Long = 0L,
-        bootCount: Int = UNKNOWN_BOOT_COUNT
+        bootCount: Int = UNKNOWN_BOOT_COUNT,
+        bootedAtMillis: Long = 0L,
+        sensorSource: StepSensorSource = StepSensorSource.COUNTER
     ): StepUpdate {
         val raw = rawCounter.coerceAtLeast(0L)
         val knownCurrentBoot = bootCount >= 0
@@ -62,6 +73,46 @@ object StepBaselineCalculator {
         val counterMayHaveRebooted = !knownCurrentBoot ||
             !knownPreviousBoot ||
             previous?.bootCount != bootCount
+        val confirmedBootChange = knownCurrentBoot &&
+            knownPreviousBoot &&
+            previous?.bootCount != bootCount
+
+        if (previous != null && previous.sensorSource != sensorSource) {
+            val steps = if (previous.date == today) {
+                val counterBootChanged = previous.lastCounterBootCount >= 0 &&
+                    knownCurrentBoot &&
+                    previous.lastCounterBootCount != bootCount
+                val counterDelta = previous.lastCounterRaw?.let { lastCounter ->
+                    when {
+                        counterBootChanged -> raw
+                        raw < lastCounter -> raw
+                        else -> raw - lastCounter
+                    }
+                } ?: if (
+                    previous.lastCounterBootCount >= 0 &&
+                    previous.lastCounterBootCount == bootCount
+                ) {
+                    raw
+                } else {
+                    0L
+                }
+                previous.steps +
+                    (counterDelta - previous.fallbackStepsSinceCounter).coerceAtLeast(0L)
+            } else {
+                seedSteps
+            }
+            return StepUpdate(
+                StepState(
+                    date = today,
+                    baseline = raw - steps,
+                    lastRaw = raw,
+                    steps = steps,
+                    lastAt = nowMillis,
+                    bootCount = bootCount,
+                    sensorSource = sensorSource
+                )
+            )
+        }
 
         if (previous == null || previous.date != today) {
             return startNewDay(
@@ -72,7 +123,24 @@ object StepBaselineCalculator {
                 zone,
                 seedSteps,
                 bootCount,
-                counterMayHaveRebooted
+                counterMayHaveRebooted,
+                confirmedBootChange,
+                bootedAtMillis
+            )
+        }
+
+        if (confirmedBootChange) {
+            val steps = previous.steps + raw
+            return StepUpdate(
+                StepState(
+                    today,
+                    raw - steps,
+                    raw,
+                    steps,
+                    nowMillis,
+                    bootCount,
+                    sensorSource
+                )
             )
         }
 
@@ -80,23 +148,107 @@ object StepBaselineCalculator {
         // Some sensor hubs emit one stale or reset value without a device reboot.
         if (raw < previous.lastRaw) {
             if (!counterMayHaveRebooted) {
+                val candidate = previous.resetCandidateRaw
+                if (candidate != null && raw > candidate) {
+                    val steps = previous.steps + raw
+                    return StepUpdate(
+                        StepState(
+                            date = today,
+                            baseline = raw - steps,
+                            lastRaw = raw,
+                            steps = steps,
+                            lastAt = nowMillis,
+                            bootCount = bootCount,
+                            sensorSource = sensorSource
+                        )
+                    )
+                }
                 return StepUpdate(
                     previous.copy(
                         lastAt = nowMillis,
-                        bootCount = bootCount
+                        bootCount = bootCount,
+                        resetCandidateRaw = minOf(raw, candidate ?: raw)
                     )
                 )
             }
             val steps = previous.steps + raw
             return StepUpdate(
-                StepState(today, raw - steps, raw, steps, nowMillis, bootCount)
+                StepState(
+                    today,
+                    raw - steps,
+                    raw,
+                    steps,
+                    nowMillis,
+                    bootCount,
+                    sensorSource
+                )
             )
         }
 
         // Normal case and steps never go down within one day
         val steps = (raw - previous.baseline).coerceAtLeast(previous.steps)
         return StepUpdate(
-            StepState(today, raw - steps, raw, steps, nowMillis, bootCount)
+            StepState(
+                today,
+                raw - steps,
+                raw,
+                steps,
+                nowMillis,
+                bootCount,
+                sensorSource
+            )
+        )
+    }
+
+    fun calculateIncremental(
+        previous: StepState?,
+        incrementalSteps: Long,
+        today: LocalDate,
+        nowMillis: Long,
+        sensorSource: StepSensorSource,
+        seedSteps: Long = 0L,
+        bootCount: Int = UNKNOWN_BOOT_COUNT
+    ): StepUpdate {
+        val increment = incrementalSteps.coerceAtLeast(0L)
+        val current = if (previous?.date == today) previous else null
+        val steps = (current?.steps ?: seedSteps) + increment
+        val raw = current?.lastRaw ?: 0L
+        val lastCounterRawBeforeReboot = current?.lastCounterRaw
+            ?: if (current?.sensorSource == StepSensorSource.COUNTER) current.lastRaw else null
+        val lastCounterBootCountBeforeReboot = if (
+            current?.lastCounterBootCount?.let { it >= 0 } == true
+        ) {
+            current.lastCounterBootCount
+        } else if (current?.sensorSource == StepSensorSource.COUNTER) {
+            current.bootCount
+        } else {
+            UNKNOWN_BOOT_COUNT
+        }
+        val counterBootChanged = lastCounterBootCountBeforeReboot >= 0 &&
+            bootCount >= 0 &&
+            lastCounterBootCountBeforeReboot != bootCount
+        val lastCounterRaw = if (counterBootChanged) null else lastCounterRawBeforeReboot
+        val lastCounterBootCount = if (counterBootChanged) {
+            bootCount
+        } else {
+            lastCounterBootCountBeforeReboot
+        }
+        val fallbackSteps = (
+            if (counterBootChanged) 0L else current?.fallbackStepsSinceCounter ?: 0L
+            ) + increment
+        return StepUpdate(
+            StepState(
+                date = today,
+                baseline = raw - steps,
+                lastRaw = raw,
+                steps = steps,
+                lastAt = nowMillis,
+                bootCount = bootCount,
+                sensorSource = sensorSource,
+                lastCounterRaw = lastCounterRaw,
+                lastCounterBootCount = lastCounterBootCount,
+                fallbackStepsSinceCounter = fallbackSteps
+            )
         )
     }
 
@@ -108,7 +260,9 @@ object StepBaselineCalculator {
         zone: ZoneId,
         seed: Long,
         bootCount: Int,
-        counterMayHaveRebooted: Boolean
+        counterMayHaveRebooted: Boolean,
+        confirmedBootChange: Boolean,
+        bootedAtMillis: Long
     ): StepUpdate {
         // State lost or from a later date so continue from the saved count of today
         if ((previous == null || previous.date.isAfter(today)) && seed > 0L) {
@@ -116,23 +270,41 @@ object StepBaselineCalculator {
         }
 
         // Late reading so share the new steps over the days since the last reading
-        if (previous != null && previous.date.isBefore(today) && raw >= previous.lastRaw) {
+        if (
+            previous != null &&
+            previous.date.isBefore(today) &&
+            raw >= previous.lastRaw &&
+            !confirmedBootChange
+        ) {
             spread(previous, raw, today, now, zone, bootCount)?.let { return it }
         }
 
         val previousIsYesterday = previous != null && previous.date == today.minusDays(1)
 
         val baseline = when {
+            previous == null && bootedOn(today, bootedAtMillis, zone) -> 0L
+            confirmedBootChange && bootedOn(today, bootedAtMillis, zone) -> 0L
             // First run or a long gap so start from zero
             previous == null || !previousIsYesterday -> raw
             // Steps taken after the last reading belong to the new day
-            raw >= previous.lastRaw -> previous.lastRaw
+            raw >= previous.lastRaw && !confirmedBootChange -> previous.lastRaw
+            confirmedBootChange && !bootedOn(today, bootedAtMillis, zone) -> raw
             // A real overnight reboot means everything since boot belongs to the new day
             counterMayHaveRebooted -> 0L
             // A reset or stale event on the same boot starts the new day from that value
             else -> raw
         }
-        return StepUpdate(StepState(today, baseline, raw, raw - baseline, now, bootCount))
+        return StepUpdate(
+            StepState(
+                today,
+                baseline,
+                raw,
+                raw - baseline,
+                now,
+                bootCount,
+                StepSensorSource.COUNTER
+            )
+        )
     }
 
     // Steps are split by how much of the quiet time each day covers
@@ -172,11 +344,16 @@ object StepBaselineCalculator {
                 raw,
                 todaySteps,
                 now,
-                bootCount
+                bootCount,
+                StepSensorSource.COUNTER
             ),
             closed
         )
     }
+
+    private fun bootedOn(today: LocalDate, bootedAtMillis: Long, zone: ZoneId): Boolean =
+        bootedAtMillis > 0L &&
+            Instant.ofEpochMilli(bootedAtMillis).atZone(zone).toLocalDate() == today
 }
 
 const val UNKNOWN_BOOT_COUNT = -1

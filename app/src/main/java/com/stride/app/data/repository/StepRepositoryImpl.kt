@@ -16,6 +16,8 @@ import com.stride.app.data.mapper.toDomain
 import com.stride.app.data.sensor.StepSensorDataSource
 import com.stride.app.domain.model.DailySteps
 import com.stride.app.domain.model.IntradayStepBucket
+import com.stride.app.domain.model.StepSensorReading
+import com.stride.app.domain.model.StepSensorSource
 import com.stride.app.domain.repository.StepRepository
 import java.time.LocalDate
 import javax.inject.Inject
@@ -107,7 +109,7 @@ class StepRepositoryImpl @Inject constructor(
             .flowOn(dispatchers.default)
     }
 
-    override suspend fun recordSensorReading(rawCounter: Long) {
+    override suspend fun recordSensorReading(reading: StepSensorReading) {
         writeMutex.withLock {
             withContext(dispatchers.io) {
                 val today = dateProvider.today()
@@ -120,15 +122,31 @@ class StepRepositoryImpl @Inject constructor(
                 lateinit var update: StepUpdate
                 val state = preferences.updateStepState { previous ->
                     previousState = previous
-                    update = StepBaselineCalculator.calculateWithCarry(
-                        previous = previous,
-                        rawCounter = rawCounter,
-                        today = today,
-                        nowMillis = now,
-                        zone = zone,
-                        seedSteps = seed,
-                        bootCount = sensorDataSource.bootCount()
-                    )
+                    update = if (reading.source == StepSensorSource.COUNTER) {
+                        StepBaselineCalculator.calculateWithCarry(
+                            previous = previous,
+                            rawCounter = requireNotNull(reading.rawCounter) {
+                                "A counter reading must include the raw counter"
+                            },
+                            today = today,
+                            nowMillis = now,
+                            zone = zone,
+                            seedSteps = seed,
+                            bootCount = sensorDataSource.bootCount(),
+                            bootedAtMillis = reading.bootedAtMillis,
+                            sensorSource = reading.source
+                        )
+                    } else {
+                        StepBaselineCalculator.calculateIncremental(
+                            previous = previous,
+                            incrementalSteps = reading.incrementalSteps,
+                            today = today,
+                            nowMillis = now,
+                            sensorSource = reading.source,
+                            seedSteps = seed,
+                            bootCount = sensorDataSource.bootCount()
+                        )
+                    }
                     closed = update.closed
                     update.state
                 }

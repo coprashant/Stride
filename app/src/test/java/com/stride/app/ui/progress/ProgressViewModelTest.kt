@@ -10,6 +10,7 @@ import com.stride.app.domain.model.AppSettings
 import com.stride.app.domain.model.CalendarMode
 import com.stride.app.domain.model.DailySteps
 import com.stride.app.domain.model.RoutePoint
+import com.stride.app.domain.model.StepSensorReading
 import com.stride.app.domain.repository.ActivityRepository
 import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.domain.repository.StepRepository
@@ -168,7 +169,8 @@ class ProgressViewModelTest {
         override fun observeToday() = error("Unused in calendar tests")
         override fun observeTodayBuckets() = error("Unused in calendar tests")
         override fun observeLastDays(days: Int) = error("Unused in calendar tests")
-        override suspend fun recordSensorReading(rawCounter: Long) = error("Unused in calendar tests")
+        override suspend fun recordSensorReading(reading: StepSensorReading) =
+            error("Unused in calendar tests")
         override suspend fun ensureTodayRow() = error("Unused in calendar tests")
     }
 
