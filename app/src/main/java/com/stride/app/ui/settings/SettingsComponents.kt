@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -213,50 +215,89 @@ fun <T> ChoiceChips(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    wrap: Boolean = false
 ) {
-    Row(
-        modifier = modifier
-            .horizontalScroll(rememberScrollState())
-            .alpha(if (enabled) 1f else 0.45f),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    val chipContent: @Composable () -> Unit = {
         options.forEach { option ->
-            val isSelected = option.value == selected
-            FilterChip(
-                selected = isSelected,
-                onClick = { onSelect(option.value) },
-                enabled = enabled,
-                shape = RoundedCornerShape(12.dp),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = enabled,
-                    selected = isSelected,
-                    borderColor = MaterialTheme.colorScheme.outlineVariant,
-                    selectedBorderColor = MaterialTheme.colorScheme.primary
-                ),
-                label = {
-                    Text(
-                        text = option.label,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                },
-                leadingIcon = option.icon?.let { icon ->
-                    {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+            ChoiceChip(
+                option = option,
+                selected = option.value == selected,
+                onSelect = { onSelect(option.value) },
+                enabled = enabled
             )
         }
     }
+
+    if (wrap) {
+        FlowRowLayout(
+            modifier = modifier.alpha(if (enabled) 1f else 0.45f),
+            content = chipContent
+        )
+    } else {
+        Row(
+            modifier = modifier
+                .horizontalScroll(rememberScrollState())
+                .alpha(if (enabled) 1f else 0.45f),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = { chipContent() }
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlowRowLayout(
+    modifier: Modifier,
+    content: @Composable () -> Unit
+) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = { content() }
+    )
+}
+
+@Composable
+private fun <T> ChoiceChip(
+    option: ChoiceOption<T>,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    enabled: Boolean
+) {
+    FilterChip(
+        selected = selected,
+        onClick = onSelect,
+        enabled = enabled,
+        shape = RoundedCornerShape(12.dp),
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = enabled,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selectedBorderColor = MaterialTheme.colorScheme.primary
+        ),
+        label = {
+            Text(
+                text = option.label,
+                style = MaterialTheme.typography.labelLarge
+            )
+        },
+        leadingIcon = option.icon?.let { icon ->
+            {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+    )
 }
 
 @Composable

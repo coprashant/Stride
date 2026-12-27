@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.stride.app.core.Constants
+import com.stride.app.core.health.HealthSyncState
 import com.stride.app.core.math.StepState
 import com.stride.app.di.DataStoreModule
 import com.stride.app.domain.model.AccentColor
@@ -87,6 +88,8 @@ class StridePreferences @Inject constructor(
         val NUDGE_HIDDEN = booleanPreferencesKey("nudge_hidden")
         val STREAK_CELEBRATED_DATE = stringPreferencesKey("streak_celebrated_date")
         val STEP_MIGRATED = booleanPreferencesKey("step_state_migrated")
+        val HEALTH_CONNECT_ENABLED = booleanPreferencesKey("health_connect_enabled")
+        val HEALTH_SYNC_STATE = stringPreferencesKey("health_sync_state")
     }
 
     // A read error repeats the last good values so settings never fall back to defaults
@@ -190,6 +193,33 @@ class StridePreferences @Inject constructor(
             prefs[Keys.KILL_WINDOW_START] = 0L
             prefs[Keys.NUDGE_HIDDEN] = true
             prefs.remove(Keys.NUDGE_SNOOZE_UNTIL)
+        }
+    }
+
+    // Health Connect sync is off until the user turns it on
+    val healthConnectEnabled: Flow<Boolean> = safeData
+        .map { it[Keys.HEALTH_CONNECT_ENABLED] == true }
+        .distinctUntilChanged()
+
+    suspend fun isHealthConnectEnabled(): Boolean = healthConnectEnabled.first()
+
+    // Turning sync off forgets what was written so a later start writes everything again
+    suspend fun setHealthConnectEnabled(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[Keys.HEALTH_CONNECT_ENABLED] = enabled
+            if (!enabled) prefs.remove(Keys.HEALTH_SYNC_STATE)
+        }
+    }
+
+    suspend fun healthSyncState(): HealthSyncState =
+        HealthSyncState.decode(safeData.first()[Keys.HEALTH_SYNC_STATE])
+
+    // Skipped when sync was turned off while a run was still going
+    suspend fun saveHealthSyncState(state: HealthSyncState) {
+        dataStore.edit { prefs ->
+            if (prefs[Keys.HEALTH_CONNECT_ENABLED] == true) {
+                prefs[Keys.HEALTH_SYNC_STATE] = state.encode()
+            }
         }
     }
 

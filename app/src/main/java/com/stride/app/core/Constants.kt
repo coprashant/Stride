@@ -8,6 +8,8 @@ object Constants {
 
     const val ROLLOVER_PERIODIC_WORK = "stride_day_rollover_periodic"
     const val ROLLOVER_ONCE_WORK = "stride_day_rollover_once"
+    const val HEALTH_SYNC_PERIODIC_WORK = "stride_health_sync_periodic"
+    const val HEALTH_SYNC_ONCE_WORK = "stride_health_sync_once"
 
     const val DEFAULT_GOAL = 10_000
     const val MIN_GOAL = 1_000

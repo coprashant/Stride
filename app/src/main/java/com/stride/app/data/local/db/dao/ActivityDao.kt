@@ -35,6 +35,12 @@ interface ActivityDao {
     @Query("SELECT * FROM walk_sessions WHERE endTime IS NOT NULL ORDER BY startTime DESC")
     fun observeFinished(): Flow<List<ActivityEntity>>
 
+    @Query("SELECT * FROM walk_sessions WHERE endTime IS NOT NULL AND startTime >= :startTime ORDER BY startTime ASC")
+    suspend fun finishedSince(startTime: Long): List<ActivityEntity>
+
+    @Query("SELECT startTime FROM walk_sessions WHERE endTime IS NOT NULL")
+    suspend fun finishedStartTimes(): List<Long>
+
     @Insert
     suspend fun insertPoint(point: RoutePointEntity)
 

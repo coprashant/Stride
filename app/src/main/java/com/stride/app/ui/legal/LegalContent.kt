@@ -20,6 +20,7 @@ fun legalDocument(kind: LegalKind): LegalDocument = when (kind) {
             LegalSection(R.string.legal_privacy_4_h, R.string.legal_privacy_4_b),
             LegalSection(R.string.legal_privacy_5_h, R.string.legal_privacy_5_b),
             LegalSection(R.string.legal_privacy_6_h, R.string.legal_privacy_6_b),
+            LegalSection(R.string.legal_privacy_hc_h, R.string.legal_privacy_hc_b),
             LegalSection(R.string.legal_privacy_7_h, R.string.legal_privacy_7_b),
             LegalSection(R.string.legal_privacy_8_h, R.string.legal_privacy_8_b),
             LegalSection(R.string.legal_privacy_9_h, R.string.legal_privacy_9_b)

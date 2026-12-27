@@ -32,5 +32,8 @@ interface DailyStepDao {
     fun upsertForBackup(entity: DailyStepEntity)
 
     @Query("SELECT * FROM daily_steps WHERE adDate >= :from AND adDate <= :to ORDER BY adDate ASC")
+    suspend fun getRange(from: String, to: String): List<DailyStepEntity>
+
+    @Query("SELECT * FROM daily_steps WHERE adDate >= :from AND adDate <= :to ORDER BY adDate ASC")
     fun observeRange(from: String, to: String): Flow<List<DailyStepEntity>>
 }

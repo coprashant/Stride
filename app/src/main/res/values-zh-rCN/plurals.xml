@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="streak_days">
+        <item quantity="other">%1$s 天</item>
+    </plurals>
+    <plurals name="keep_stops_some">
+        <item quantity="other">过去 7 天停止了 %1$s 次</item>
+    </plurals>
+    <plurals name="activities_summary">
+        <item quantity="other">%1$d 项活动，共 %2$s</item>
+    </plurals>
+</resources>

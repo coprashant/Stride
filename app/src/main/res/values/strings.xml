@@ -218,6 +218,9 @@
     <string name="settings_language">Language</string>
     <string name="language_english">English</string>
     <string name="language_nepali">नेपाली</string>
+    <string name="language_hindi">हिन्दी</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_chinese">中文（普通话）</string>
 
     <string name="channel_steps_name">Step tracking</string>
     <string name="channel_steps_desc">Shows your live step progress</string>
@@ -311,6 +314,21 @@
     <string name="settings_section_notifications">Notifications</string>
     <string name="settings_goal_alert">Goal reached alert</string>
     <string name="settings_goal_alert_desc">Get one notification when you reach your daily goal</string>
+    <string name="health_connect_title">Health Connect</string>
+    <string name="health_connect_body">Share your daily steps and recorded activities with Health Connect so other health apps can see them. Stride only writes data and never reads from Health Connect.</string>
+    <string name="health_connect_switch">Sync to Health Connect</string>
+    <string name="health_connect_sub_off">Steps, activities, distance, calories and routes go to Health Connect</string>
+    <string name="health_connect_sub_on">On. New steps and finished activities are shared</string>
+    <string name="health_connect_sub_no_access">Access is off. Allow it to keep sharing data</string>
+    <string name="health_connect_sub_missing">Health Connect is not installed on this phone</string>
+    <string name="health_connect_sub_update">Health Connect needs an update</string>
+    <string name="health_connect_allow">Allow access</string>
+    <string name="health_connect_open">Open Health Connect</string>
+    <string name="health_connect_get">Get Health Connect</string>
+    <string name="health_connect_denied">Health Connect access was not granted</string>
+    <string name="health_connect_off_note">Turning this off stops new data. Data already in Health Connect stays there and can be removed in the Health Connect app.</string>
+    <string name="health_rationale_title">How Stride uses Health Connect</string>
+    <string name="health_rationale_body">When you turn it on, Stride writes your daily step counts and the activities you record, with their time, type, distance, estimated calories and route, to Health Connect on this phone. Stride does not read anything from Health Connect and does not send it to us. You can turn it off in Stride settings or remove access in Health Connect at any time.</string>
     <string name="settings_section_about">About</string>
     <string name="settings_version">Version %1$s</string>
     <string name="settings_privacy">Everything stays on this device. Stride has no account and sends no data.</string>

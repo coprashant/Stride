@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Welcome flow -->
+    <string name="onb_skip">छोड़ें</string>
+    <string name="onb_skip_intro">Skip intro</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_get_started">Get started</string>
+    <string name="onb_finish">Start walking</string>
+    <string name="onb_welcome_title">Welcome to Stride</string>
+    <string name="onb_welcome_body">A simple step counter and activity tracker that respects your privacy. Let us set it up in under a minute.</string>
+    <string name="onb_privacy_title">Your data stays with you</string>
+    <string name="onb_privacy_body">Stride is built to work fully on your phone.</string>
+    <string name="onb_privacy_local_title">Stored only on this phone</string>
+    <string name="onb_privacy_local_body">Your steps, routes and profile are saved on this device. There is no account and no cloud copy.</string>
+    <string name="onb_privacy_clean_title">No ads and no tracking</string>
+    <string name="onb_privacy_clean_body">Stride has no ads, no analytics and never sells or shares your data.</string>
+    <string name="onb_privacy_location_title">Location only when you record</string>
+    <string name="onb_privacy_location_body">Location is used only while you record a walk or run to draw your route. Map pictures load from the internet, so the map server can see which area you view and nothing else leaves your phone.</string>
+    <string name="onb_body_title">About you</string>
+    <string name="onb_body_why">Your height and weight help Stride estimate your stride length, BMI and calories more accurately. Everything stays on your phone and you can change it any time in Settings.</string>
+    <string name="onb_name_hint">Optional</string>
+    <string name="onb_feet">Feet</string>
+    <string name="onb_inches">Inches</string>
+    <string name="onb_unit_cm">cm</string>
+    <string name="onb_unit_in">in</string>
+    <string name="onb_unit_kg">kg</string>
+    <string name="onb_unit_lb">lb</string>
+    <string name="onb_stride_line">Stride length about %1$s</string>
+    <string name="onb_bmi_line">BMI %1$s  %2$s</string>
+    <string name="onb_bmi_note">BMI is only a rough guide and not medical advice.</string>
+    <string name="bmi_underweight">Below usual range</string>
+    <string name="bmi_normal">Usual range</string>
+    <string name="bmi_overweight">Above usual range</string>
+    <string name="bmi_obese">Well above usual range</string>
+    <string name="onb_goal_title">Your daily step goal</string>
+    <string name="onb_goal_body">Pick a goal that feels realistic. You can raise it later as you get stronger.</string>
+    <string name="onb_goal_estimate">At this goal you walk about %1$s and burn about %2$s kcal each day.</string>
+    <string name="onb_ready_title">You are all set</string>
+    <string name="onb_ready_title_name">You are all set, %1$s</string>
+    <string name="onb_ready_body">Stride is ready to count your steps. Everything you entered can be changed in Settings.</string>
+    <string name="onb_perm_title">One permission next</string>
+    <string name="onb_perm_body">Android will ask for Physical activity access so Stride can count steps. Please allow it, and also allow notifications to see your live step count.</string>
+    <string name="onb_oem_note">%1$s phones often close apps in the background to save battery. After setup open Settings and tap Keep Stride Running for a one minute fix.</string>
+    <string name="profile_height_imperial">%1$s ft %2$s in</string>
+    <string name="profile_weight_lb">%1$s lb</string>
+    <string name="settings_replay_intro">Show welcome tour again</string>
+
+    <!-- Keep Stride Running -->
+    <string name="keep_title">Keep Stride Running</string>
+    <string name="keep_settings_section">Reliability</string>
+    <string name="keep_settings_body">Some phones stop apps in the background. Fix it once so your steps keep updating.</string>
+    <string name="keep_intro">Some phones close apps in the background to save battery. When that happens Stride cannot update your live steps or send goal alerts. Your phone still counts steps in hardware, so most steps are not lost, but updates can be late or land on the wrong day. Follow these steps once.</string>
+    <string name="keep_health_title">Health check</string>
+    <string name="keep_check_service">Step counting service</string>
+    <string name="keep_service_on">Running now</string>
+    <string name="keep_service_off">Not running right now</string>
+    <string name="keep_action_restart">Restart</string>
+    <string name="keep_check_activity">Physical activity permission</string>
+    <string name="keep_activity_on">Allowed</string>
+    <string name="keep_activity_off">Needed to count steps</string>
+    <string name="keep_check_notifications">Notifications</string>
+    <string name="keep_notifications_on">On, your live step count stays visible</string>
+    <string name="keep_notifications_off">Off, turn them on so Android keeps Stride visible</string>
+    <string name="keep_check_battery">Battery optimization</string>
+    <string name="keep_battery_on">Stride is allowed to run in the background</string>
+    <string name="keep_battery_off">Android may limit Stride to save battery</string>
+    <string name="keep_action_allow">Allow</string>
+    <string name="keep_check_stops">Unexpected stops</string>
+    <string name="keep_stops_none">None seen in the last 7 days</string>
+    <string name="keep_stops_some">Stopped %1$s times in the last 7 days</string>
+    <string name="keep_phone_title">Steps for your phone</string>
+    <string name="keep_detected">Detected: %1$s</string>
+    <string name="keep_not_yours">Wrong brand? Pick yours below.</string>
+    <string name="keep_open_battery">Open battery settings</string>
+    <string name="keep_open_autostart">Open autostart settings</string>
+    <string name="keep_open_app_info">Open Stride app info</string>
+    <string name="keep_tips_title">Good to know</string>
+    <string name="keep_tips_body">Avoid force stopping Stride from the app list. If your steps ever look late, just open Stride once and it catches up. Menu names change between software versions, so look for similar wording.</string>
+    <string name="keep_done">I have done this</string>
+
+    <string name="keep_xiaomi_1" translatable="false">Tap Open autostart settings and switch Stride on. If the screen does not open, go to Settings, Apps, Manage apps, Stride, Autostart.</string>
+    <string name="keep_xiaomi_2" translatable="false">Tap Open battery settings and choose No restrictions for Stride. Otherwise open Stride app info, then Battery saver, then No restrictions.</string>
+    <string name="keep_xiaomi_3" translatable="false">Open the recent apps screen, press and hold the Stride card and tap the lock icon.</string>
+    <string name="keep_xiaomi_4" translatable="false">In Settings, Battery, turn off any extra power saving that lists Stride as restricted.</string>
+    <string name="keep_samsung_1" translatable="false">Open Settings, Battery, Background usage limits.</string>
+    <string name="keep_samsung_2" translatable="false">Turn off Put unused apps to sleep, or make sure Stride is not in Sleeping apps or Deep sleeping apps.</string>
+    <string name="keep_samsung_3" translatable="false">Add Stride to Never sleeping apps.</string>
+    <string name="keep_samsung_4" translatable="false">Open Stride app info, tap Battery and choose Unrestricted.</string>
+    <string name="keep_oneplus_1" translatable="false">Tap Open battery settings, find Stride and choose Do not optimize. Or go to Settings, Battery, Battery optimization.</string>
+    <string name="keep_oneplus_2" translatable="false">Tap Open autostart settings and allow Stride. Or open Stride app info, Battery usage and allow background activity.</string>
+    <string name="keep_oneplus_3" translatable="false">Open recent apps, pull down or press and hold the Stride card and choose Lock.</string>
+    <string name="keep_coloros_1" translatable="false">Tap Open autostart settings and allow Stride. Or go to Settings, Apps, Auto launch.</string>
+    <string name="keep_coloros_2" translatable="false">Open Stride app info, tap Battery usage and turn on Allow background activity.</string>
+    <string name="keep_coloros_3" translatable="false">Open recent apps, press the Stride card menu and choose Lock.</string>
+    <string name="keep_vivo_1" translatable="false">Tap Open autostart settings and allow Stride. Or use the i Manager app, App manager, Autostart.</string>
+    <string name="keep_vivo_2" translatable="false">Go to Settings, Battery, Background power consumption management, choose Stride and allow high background power use.</string>
+    <string name="keep_vivo_3" translatable="false">Open recent apps and lock the Stride card.</string>
+    <string name="keep_huawei_1" translatable="false">Open Settings, Apps, App launch, find Stride and turn off Manage automatically.</string>
+    <string name="keep_huawei_2" translatable="false">Switch on Auto launch, Secondary launch and Run in background for Stride.</string>
+    <string name="keep_huawei_3" translatable="false">Open recent apps and lock the Stride card.</string>
+    <string name="keep_transsion_1" translatable="false">Open the Phone Master app, then Autostart manager, and allow Stride.</string>
+    <string name="keep_transsion_2" translatable="false">In Settings, Battery, find Stride and choose No restrictions or Allow background activity.</string>
+    <string name="keep_transsion_3" translatable="false">Open recent apps and lock the Stride card.</string>
+    <string name="keep_asus_1" translatable="false">Tap Open autostart settings and allow Stride in Mobile Manager.</string>
+    <string name="keep_asus_2" translatable="false">Tap Open battery settings and choose Do not optimize for Stride.</string>
+    <string name="keep_asus_3" translatable="false">Open recent apps and lock the Stride card.</string>
+    <string name="keep_stock_1" translatable="false">Tap Allow in the health check above, find Stride in the list and choose Not optimized.</string>
+    <string name="keep_stock_2" translatable="false">Or open Stride app info, Battery and choose Unrestricted.</string>
+    <string name="keep_stock_3" translatable="false">Do not use any app cleaner or booster that closes background apps.</string>
+
+    <string name="nudge_suggest_title">Keep your steps updating</string>
+    <string name="nudge_suggest_body">Your phone brand may stop Stride in the background. A one minute setup prevents that.</string>
+    <string name="nudge_urgent_title">Stride keeps getting stopped</string>
+    <string name="nudge_urgent_body">Your phone stopped step counting in the background more than once recently. Fix it so no updates are late.</string>
+    <string name="nudge_fix">Fix now</string>
+    <string name="nudge_later">Later</string>
+    <string name="nudge_never">Do not show again</string>
+
+    <!-- Share card -->
+    <string name="share_card_action">Create share card</string>
+    <string name="share_title">Share card</string>
+    <string name="share_preview">Share card preview</string>
+    <string name="share_save">Save</string>
+    <string name="share_view">View</string>
+    <string name="share_saved">Saved to Pictures, Stride</string>
+    <string name="share_failed">Could not create the picture</string>
+    <string name="share_permission_denied">Storage permission is needed to save the picture. You can still use Share.</string>
+    <string name="share_no_route">No route to draw</string>
+    <string name="share_section_size">Size</string>
+    <string name="share_section_style">Style</string>
+    <string name="share_section_text">Text and layout</string>
+    <string name="share_section_details">Details</string>
+    <string name="share_format_story">Story 9:16</string>
+    <string name="share_format_portrait">Post 4:5</string>
+    <string name="share_format_square">Square 1:1</string>
+    <string name="share_format_wide">Wide 16:9</string>
+    <string name="share_hint_story">Instagram and Facebook stories, WhatsApp status</string>
+    <string name="share_hint_portrait">Instagram and Facebook feed posts</string>
+    <string name="share_hint_square">WhatsApp chats, Instagram and X posts</string>
+    <string name="share_hint_wide">X, YouTube and desktop screens</string>
+    <string name="share_theme">Theme</string>
+    <string name="share_theme_night">Night</string>
+    <string name="share_theme_aurora">Aurora</string>
+    <string name="share_theme_sunset">Sunset</string>
+    <string name="share_theme_paper">Paper</string>
+    <string name="share_theme_mono">Mono</string>
+    <string name="share_theme_clear">Clear</string>
+    <string name="share_line_color">Route color</string>
+    <string name="share_auto">Auto</string>
+    <string name="share_line_width">Route thickness</string>
+    <string name="share_width_thin">Thin</string>
+    <string name="share_width_normal">Normal</string>
+    <string name="share_width_bold">Bold</string>
+    <string name="share_font_family">Font family</string>
+    <string name="share_font_stride">Stride</string>
+    <string name="share_font_sans">Sans</string>
+    <string name="share_font_serif">Serif</string>
+    <string name="share_font_monospace">Monospace</string>
+    <string name="share_font_size">Text size</string>
+    <string name="share_font_size_value">%1$d%%</string>
+    <string name="share_text_alignment">Text alignment</string>
+    <string name="share_align_left">Left</string>
+    <string name="share_align_center">Center</string>
+    <string name="share_align_right">Right</string>
+    <string name="share_content_position">Details position</string>
+    <string name="share_position_top">Top</string>
+    <string name="share_position_center">Center</string>
+    <string name="share_position_bottom">Bottom</string>
+    <string name="share_show_title">Show title</string>
+    <string name="share_show_date">Show date</string>
+    <string name="share_show_distance">Show distance</string>
+    <string name="share_show_moving_time">Show moving time</string>
+    <string name="share_show_pace">Show pace or speed</string>
+    <string name="share_show_elevation">Show elevation</string>
+    <string name="share_show_calories">Show calories</string>
+    <string name="share_show_route">Show route</string>
+    <string name="share_show_markers">Start and finish dots</string>
+    <string name="share_show_pattern">Background dots</string>
+
+    <!-- Day details -->
+    <string name="day_detail_open">Show details</string>
+    <string name="day_detail_today">Today</string>
+    <string name="day_detail_a11y">%1$s, %2$s steps</string>
+    <string name="day_detail_reached">Goal reached</string>
+    <string name="day_detail_short">%1$s steps short of the goal</string>
+    <string name="day_detail_empty">No steps recorded</string>
+    <string name="day_detail_percent">%1$s%%</string>
+
+    <!-- Streak -->
+    <string name="streak_label">day streak</string>
+    <string name="streak_status_done">Today is done. Come back tomorrow to keep it going.</string>
+    <string name="streak_status_pending">Reach your goal today to extend your streak.</string>
+    <string name="streak_week_summary">%1$s of the last 7 days reached the goal</string>
+    <string name="streak_celebrate_title">day streak!</string>
+    <string name="streak_celebrate_body">You reached your step goal today. Come back tomorrow to keep the flame burning.</string>
+    <string name="streak_celebrate_first">Your streak has started. Reach your goal again tomorrow to make it grow.</string>
+    <string name="streak_celebrate_best">This is your best streak so far!</string>
+    <string name="action_continue">Continue</string>
+
+    <!-- Share card photo background -->
+    <string name="share_section_background">Background</string>
+    <string name="share_bg_color">Color</string>
+    <string name="share_bg_photo">Photo</string>
+    <string name="share_photo_gallery">Gallery</string>
+    <string name="share_photo_camera">Camera</string>
+    <string name="share_photo_hint">Choose a photo or take a new one. It is only used for this card and is never uploaded.</string>
+    <string name="share_photo_dim">Photo darkening</string>
+    <string name="share_dim_off">Off</string>
+    <string name="share_dim_light">Light</string>
+    <string name="share_dim_medium">Medium</string>
+    <string name="share_dim_strong">Strong</string>
+    <string name="share_photo_remove">Remove photo</string>
+    <string name="share_photo_failed">Could not load that photo</string>
+    <string name="share_camera_unavailable">No camera app was found on this phone</string>
+
+    <!-- Backup, recovery and legal pages -->
+    <string name="legal_updated">Last updated 20 November 2026</string>
+    <string name="legal_title">Legal and privacy</string>
+    <string name="legal_hub_body">Plain-language information about your data, using the app and its limits.</string>
+    <string name="legal_privacy">Privacy Policy</string>
+    <string name="legal_terms">Terms of Use</string>
+    <string name="legal_disclaimer">Disclaimer</string>
+    <string name="legal_credits">Credits and licences</string>
+    <string name="legal_privacy_hint">Your data stays on your phone</string>
+    <string name="legal_terms_hint">The rules for using Stride</string>
+    <string name="legal_disclaimer_hint">Estimates, safety and limits</string>
+    <string name="legal_credits_hint">Maps, fonts and libraries</string>
+    <string name="settings_legal_button">Privacy, terms and disclaimer</string>
+    <string name="onb_legal_note">By using Stride you agree to the Terms of Use and Privacy Policy. You can read them any time in Settings.</string>
+    <string name="settings_crafted_by">Developed by</string>
+    <string name="settings_section_data">Your data</string>
+    <string name="settings_data_body">Save your steps and activities to a file, or restore them from one. Restoring only adds what is missing.</string>
+    <string name="settings_export">Export</string>
+    <string name="settings_import">Import</string>
+    <string name="backup_working">Working on it</string>
+    <string name="backup_export_done">Backup saved: %1$s days and %2$s activities</string>
+    <string name="backup_export_failed">Could not save the backup</string>
+    <string name="backup_import_done">Restored %1$s days and %2$s activities</string>
+    <string name="backup_import_partial">Restored %1$s days and %2$s activities. %3$s items could not be read</string>
+    <string name="backup_import_nothing">Everything in this file is already on your phone</string>
+    <string name="backup_import_failed">This is not a valid Stride backup</string>
+    <string name="recovery_title">Recording was interrupted</string>
+    <string name="recovery_body">Your phone stopped Stride while it was recording. Resume where it left off, or save what was recorded so far? The time it was stopped is not counted.</string>
+    <string name="recovery_resume">Resume</string>
+    <string name="recovery_finish">Save and finish</string>
+    <string name="legal_privacy_title">Privacy Policy</string>
+    <string name="legal_privacy_1_h">Short version</string>
+    <string name="legal_privacy_1_b">Stride keeps your data on your phone. There is no account, no advertising and no analytics. Nothing about your steps or routes is sent to us.</string>
+    <string name="legal_privacy_2_h">What the app stores</string>
+    <string name="legal_privacy_2_b">Your daily step counts, the activities you record with their routes, times and distances, and your settings such as name, height, weight and goal. All of it stays in the private storage of the app on your phone.</string>
+    <string name="legal_privacy_3_h">Permissions we ask for</string>
+    <string name="legal_privacy_3_b">Physical activity lets the app count your steps. Location is used only while you record an activity, to draw your route and measure distance. Notifications show your live count and the recording status. Each permission is used only for the purpose above.</string>
+    <string name="legal_privacy_4_h">Maps and internet</string>
+    <string name="legal_privacy_4_b">The app uses the internet only to download map pictures from OpenStreetMap, or from OpenTopoMap if you choose the topographic style. Those servers can see your internet address and which area of the map you look at. They do not receive your recorded route.</string>
+    <string name="legal_privacy_5_h">Photos on share cards</string>
+    <string name="legal_privacy_5_b">If you add a photo to a share card, it is read on your phone and used only to draw the card. A photo taken with the camera is saved as a temporary copy in the private storage of the app and is removed automatically within a day. The app never uploads photos.</string>
+    <string name="legal_privacy_6_h">Sharing, export and backup</string>
+    <string name="legal_privacy_6_b">Images, GPX files and backup files leave the app only when you choose to share or save them, and they go only where you send them. A backup file is not encrypted and contains your routes, so keep it somewhere safe. Android automatic cloud backup is turned off for this app.</string>
+    <string name="legal_privacy_hc_h">Health Connect</string>
+    <string name="legal_privacy_hc_b">If you turn it on in settings, Stride writes your daily step counts and the activities you record to Health Connect on your phone. This includes the time, type, distance, estimated calories and route of each activity. Stride never reads data from Health Connect and never sends it to us. Health Connect shares it with other apps only as you choose there. Data already written stays in Health Connect until you delete it in that app.</string>
+    <string name="legal_privacy_7_h">Your control</string>
+    <string name="legal_privacy_7_b">You can delete any activity inside the app. Removing the app or clearing its storage in Android settings erases everything it holds. You can turn permissions off at any time in Android settings, and the parts that need them will stop working.</string>
+    <string name="legal_privacy_8_h">Children</string>
+    <string name="legal_privacy_8_b">Stride is a general fitness tool and is not directed at young children. We do not knowingly collect any data from anyone.</string>
+    <string name="legal_privacy_9_h">Changes and contact</string>
+    <string name="legal_privacy_9_b">If this policy changes, the new version will appear here with a new date. Questions can be sent to %1$s.</string>
+    <string name="legal_terms_title">Terms of Use</string>
+    <string name="legal_terms_1_h">Accepting these terms</string>
+    <string name="legal_terms_1_b">By installing or using Stride you agree to these terms. If you do not agree, please do not use the app.</string>
+    <string name="legal_terms_2_h">Your licence</string>
+    <string name="legal_terms_2_b">You may use Stride for your own personal, non-commercial purposes on your own devices. You may not copy, sell, rent or redistribute the app, or remove its credits and notices, except where the law allows it.</string>
+    <string name="legal_terms_3_h">Your data and your content</string>
+    <string name="legal_terms_3_b">Your activities, routes and photos belong to you and stay on your phone. You are responsible for what you share from the app and for keeping your backup files safe.</string>
+    <string name="legal_terms_4_h">Use at your own risk</string>
+    <string name="legal_terms_4_b">Be careful when you move around while using the app. You are responsible for your own safety and for following local rules and the rights of other people and property. Please read the Disclaimer as well.</string>
+    <string name="legal_terms_5_h">No warranty</string>
+    <string name="legal_terms_5_b">Stride is provided as it is and as available, without promises of any kind. We do not promise that it will always work, be free of errors, or keep counting when your phone limits background apps.</string>
+    <string name="legal_terms_6_h">Limit of liability</string>
+    <string name="legal_terms_6_b">To the fullest extent the law allows, the developer is not liable for any loss, injury or damage that comes from using the app or from lost or inaccurate data.</string>
+    <string name="legal_terms_7_h">Third-party parts</string>
+    <string name="legal_terms_7_b">Stride uses map data, fonts and software libraries from others. They stay under their own licences, which are listed under Credits and licences.</string>
+    <string name="legal_terms_8_h">Changes and law</string>
+    <string name="legal_terms_8_b">We may update these terms, and using the app after a change means you accept the new version. These terms follow the laws of Nepal. Contact: %1$s.</string>
+    <string name="legal_disclaimer_title">Disclaimer</string>
+    <string name="legal_disclaimer_1_h">Not medical advice</string>
+    <string name="legal_disclaimer_1_b">Stride is a fitness tracker and not a medical device. Nothing in it is medical advice. Talk to a doctor before you start or change an exercise routine, especially if you have a health condition.</string>
+    <string name="legal_disclaimer_2_h">Numbers are estimates</string>
+    <string name="legal_disclaimer_2_b">Steps come from your phone sensor. Distance, speed and climb come from GPS, which can be off in cities, forests, valleys or indoors. Calories are estimated from your weight, time and distance. Treat every number as a good guide and not an exact measurement.</string>
+    <string name="legal_disclaimer_3_h">Stay safe outside</string>
+    <string name="legal_disclaimer_3_b">Watch the road, traffic, weather and the ground instead of your screen. Do not use the app while driving. Stay out of private or restricted areas, and take extra care in the dark or in remote places.</string>
+    <string name="legal_disclaimer_4_h">Recording can stop</string>
+    <string name="legal_disclaimer_4_b">Some phones close background apps to save battery, and a weak GPS signal can leave gaps in a route. Do not rely on Stride alone in situations where losing your track would be dangerous.</string>
+    <string name="legal_disclaimer_5_h">Nepali calendar dates</string>
+    <string name="legal_disclaimer_5_b">Bikram Sambat dates are converted from built-in tables. For legal, religious or official dates, please check the official calendar.</string>
+    <string name="legal_disclaimer_6_h">Think before you share</string>
+    <string name="legal_disclaimer_6_b">A route on a share card or in a GPX file can reveal where you live or work. Check what a card shows before you post it, and consider cutting the start and the end of a route near your home.</string>
+    <string name="legal_disclaimer_7_h">Map data</string>
+    <string name="legal_disclaimer_7_b">Maps can be out of date or wrong. Do not use Stride as a navigation or safety tool.</string>
+    <string name="legal_credits_title">Credits and licences</string>
+    <string name="legal_credits_1_h">Maps</string>
+    <string name="legal_credits_1_b">Map data copyright OpenStreetMap contributors, available under the Open Database Licence. Topographic maps come from OpenTopoMap, with map style under CC-BY-SA and data from OpenStreetMap contributors and SRTM.</string>
+    <string name="legal_credits_2_h">Map library</string>
+    <string name="legal_credits_2_b">Maps are drawn with osmdroid, licensed under Apache 2.0.</string>
+    <string name="legal_credits_3_h">Font</string>
+    <string name="legal_credits_3_b">The Plus Jakarta Sans typeface is licensed under the SIL Open Font Licence 1.1.</string>
+    <string name="legal_credits_4_h">Software libraries</string>
+    <string name="legal_credits_4_b">Stride is built with Android Jetpack including Compose, Room, DataStore, WorkManager and Glance, with Dagger Hilt, Kotlin coroutines and Google Play services. They are provided under the Apache 2.0 licence or the licence of their publishers.</string>
+    <string name="legal_contact_email" translatable="false">bhattaraiprashant010@gmail.com</string>
+</resources>

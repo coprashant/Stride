@@ -29,6 +29,18 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Health Connect write access and Stride never reads from Health Connect -->
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+    <uses-permission android:name="android.permission.health.WRITE_EXERCISE_ROUTE" />
+    <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
+    <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
+
+    <!-- Lets the app see whether Health Connect is installed -->
+    <queries>
+        <package android:name="com.google.android.apps.healthdata" />
+    </queries>
+
     <!-- No camera permission on purpose. The share card photo is taken by the phone's camera app -->
 
     <!-- Hardware is optional so the app can show a clear message on devices without a sensor -->
@@ -94,6 +106,29 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Health Connect shows this page to explain the permissions on Android 13 and older -->
+        <activity
+                android:name=".ui.health.HealthPermissionRationaleActivity"
+                android:exported="true"
+                android:theme="@style/Theme.Stride">
+            <intent-filter>
+                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+            </intent-filter>
+        </activity>
+
+        <!-- Android 14 and newer opens the same page through this entry -->
+        <activity-alias
+                android:name="ViewPermissionUsageActivity"
+                android:exported="true"
+                android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+                android:targetActivity=".ui.health.HealthPermissionRationaleActivity"
+                tools:targetApi="34">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- Home screen widget that reads saved data so it works offline -->
         <receiver

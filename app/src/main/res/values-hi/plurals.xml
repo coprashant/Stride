@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="streak_days">
+        <item quantity="one">%1$s दिन</item>
+        <item quantity="other">%1$s दिन</item>
+    </plurals>
+    <plurals name="keep_stops_some">
+        <item quantity="one">पिछले 7 दिनों में %1$s बार रुक गया</item>
+        <item quantity="other">पिछले 7 दिनों में %1$s बार रुक गया</item>
+    </plurals>
+    <plurals name="activities_summary">
+        <item quantity="one">%1$d गतिविधि, कुल %2$s</item>
+        <item quantity="other">%1$d गतिविधियां, कुल %2$s</item>
+    </plurals>
+</resources>

@@ -7,6 +7,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.stride.app.core.dispatcher.DispatcherProvider
 import com.stride.app.core.locale.AppLocale
+import com.stride.app.data.health.HealthSyncScheduler
 import com.stride.app.data.local.db.StrideDatabase
 import com.stride.app.data.local.prefs.StridePreferences
 import com.stride.app.worker.DayRolloverWorker
@@ -33,6 +34,9 @@ class StrideApplication : Application(), Configuration.Provider {
     @Inject
     lateinit var database: Lazy<StrideDatabase>
 
+    @Inject
+    lateinit var healthSyncScheduler: Lazy<HealthSyncScheduler>
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -55,6 +59,7 @@ class StrideApplication : Application(), Configuration.Provider {
         scope.launch { quietly("settings") { preferences.get().currentSettings() } }
         scope.launch { quietly("database") { database.get().openHelper.writableDatabase } }
         scope.launch { quietly("rollover") { DayRolloverWorker.schedule(this@StrideApplication) } }
+        scope.launch { quietly("health sync") { healthSyncScheduler.get().schedulePeriodicIfEnabled() } }
     }
 
     private inline fun quietly(name: String, block: () -> Unit) {

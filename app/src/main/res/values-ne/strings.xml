@@ -218,6 +218,9 @@
     <string name="settings_language">भाषा</string>
     <string name="language_english">English</string>
     <string name="language_nepali">नेपाली</string>
+    <string name="language_hindi">हिन्दी</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_chinese">中文（普通话）</string>
 
     <string name="channel_steps_name">पाइला गन्ती</string>
     <string name="channel_steps_desc">तपाईंको प्रत्यक्ष पाइला प्रगति देखाउँछ</string>
@@ -311,6 +314,21 @@
     <string name="settings_section_notifications">सूचना</string>
     <string name="settings_goal_alert">लक्ष्य पूरा भएको जानकारी</string>
     <string name="settings_goal_alert_desc">दैनिक लक्ष्य पूरा हुँदा एक पटक सूचना पाउनुहोस्</string>
+    <string name="health_connect_title">Health Connect</string>
+    <string name="health_connect_body">तपाईंका दैनिक पाइला र रेकर्ड गरिएका गतिविधिहरू Health Connect सँग साझा गर्नुहोस् ताकि अन्य स्वास्थ्य एपहरूले पनि हेर्न सकून्। Stride ले डेटा मात्र लेख्छ र Health Connect बाट कहिल्यै पढ्दैन।</string>
+    <string name="health_connect_switch">Health Connect मा सिङ्क गर्नुहोस्</string>
+    <string name="health_connect_sub_off">पाइला, गतिविधि, दूरी, क्यालोरी र मार्ग Health Connect मा जान्छन्</string>
+    <string name="health_connect_sub_on">सक्रिय छ। नयाँ पाइला र सकिएका गतिविधिहरू साझा हुन्छन्</string>
+    <string name="health_connect_sub_no_access">पहुँच बन्द छ। डेटा साझा गरिरहन अनुमति दिनुहोस्</string>
+    <string name="health_connect_sub_missing">यो फोनमा Health Connect स्थापना गरिएको छैन</string>
+    <string name="health_connect_sub_update">Health Connect अपडेट गर्न आवश्यक छ</string>
+    <string name="health_connect_allow">पहुँच दिनुहोस्</string>
+    <string name="health_connect_open">Health Connect खोल्नुहोस्</string>
+    <string name="health_connect_get">Health Connect प्राप्त गर्नुहोस्</string>
+    <string name="health_connect_denied">Health Connect को पहुँच दिइएन</string>
+    <string name="health_connect_off_note">यो बन्द गर्दा नयाँ डेटा पठाइँदैन। Health Connect मा पहिले नै रहेको डेटा त्यहीँ रहन्छ र Health Connect एपबाट हटाउन सकिन्छ।</string>
+    <string name="health_rationale_title">Stride ले Health Connect कसरी प्रयोग गर्छ</string>
+    <string name="health_rationale_body">तपाईंले सक्रिय गरेपछि Stride ले दैनिक पाइला र तपाईंले रेकर्ड गरेका गतिविधिहरू, तिनको समय, प्रकार, दूरी, अनुमानित क्यालोरी र मार्गसहित, यो फोनको Health Connect मा लेख्छ। Stride ले Health Connect बाट केही पढ्दैन र हामीलाई पठाउँदैन। तपाईंले जुनसुकै बेला Stride को सेटिङमा वा Health Connect मा पहुँच हटाउन सक्नुहुन्छ।</string>
     <string name="settings_section_about">बारेमा</string>
     <string name="settings_version">संस्करण %1$s</string>
     <string name="settings_privacy">सबै डाटा यही उपकरणमा रहन्छ। Stride मा खाता छैन र कुनै डाटा पठाइँदैन।</string>

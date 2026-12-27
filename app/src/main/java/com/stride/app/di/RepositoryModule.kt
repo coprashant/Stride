@@ -1,9 +1,11 @@
 package com.stride.app.di
 
+import com.stride.app.data.health.HealthSyncScheduler
 import com.stride.app.data.repository.ActivityRepositoryImpl
 import com.stride.app.data.repository.SettingsRepositoryImpl
 import com.stride.app.data.repository.StepRepositoryImpl
 import com.stride.app.domain.repository.ActivityRepository
+import com.stride.app.domain.repository.HealthSyncTrigger
 import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.domain.repository.StepRepository
 import dagger.Binds
@@ -27,4 +29,8 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindActivityRepository(impl: ActivityRepositoryImpl): ActivityRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindHealthSyncTrigger(impl: HealthSyncScheduler): HealthSyncTrigger
 }

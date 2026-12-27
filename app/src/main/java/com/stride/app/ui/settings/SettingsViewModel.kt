@@ -8,6 +8,8 @@ import com.stride.app.core.date.BsDateConverter
 import com.stride.app.data.backup.BackupManager
 import com.stride.app.data.backup.ExportSummary
 import com.stride.app.data.backup.ImportSummary
+import com.stride.app.data.health.HealthConnectAvailability
+import com.stride.app.data.health.HealthConnectController
 import com.stride.app.domain.model.AppSettings
 import com.stride.app.domain.repository.SettingsRepository
 import com.stride.app.widget.WidgetUpdater
@@ -21,10 +23,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -32,6 +36,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val widgetUpdater: WidgetUpdater,
     private val backupManager: BackupManager,
+    private val healthConnect: HealthConnectController,
     converter: BsDateConverter,
     dateProvider: AdDateProvider
 ) : ViewModel() {
@@ -47,6 +52,41 @@ class SettingsViewModel @Inject constructor(
 
     private val _backupBusy = MutableStateFlow(false)
     val backupBusy: StateFlow<Boolean> = _backupBusy.asStateFlow()
+
+    private val healthRefresh = MutableStateFlow(0)
+
+    // Null until the first check finishes
+    val healthConnectState: StateFlow<HealthConnectUiState?> =
+        combine(healthConnect.enabled, healthRefresh) { enabled, _ ->
+            val availability = healthConnect.availability()
+            HealthConnectUiState(
+                enabled = enabled,
+                availability = availability,
+                hasAccess = availability == HealthConnectAvailability.AVAILABLE &&
+                    healthConnect.hasAnyPermission()
+            )
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
+
+    // Access can change in Health Connect while the screen is away
+    fun refreshHealthConnect() {
+        healthRefresh.update { it + 1 }
+    }
+
+    // Sync starts only when the user allowed at least one kind of data
+    fun onHealthPermissionsResult(granted: Set<String>) {
+        viewModelScope.launch {
+            if (granted.isNotEmpty()) healthConnect.enable()
+            refreshHealthConnect()
+        }
+    }
+
+    fun disableHealthConnect() {
+        viewModelScope.launch { healthConnect.disable() }
+    }
 
     private val backupChannel = Channel<BackupEvent>(Channel.BUFFERED)
     val backupEvents: Flow<BackupEvent> = backupChannel.receiveAsFlow()
@@ -135,6 +175,12 @@ class SettingsViewModel @Inject constructor(
         private const val WIDGET_REFRESH_DELAY_MILLIS = 600L
     }
 }
+
+data class HealthConnectUiState(
+    val enabled: Boolean,
+    val availability: HealthConnectAvailability,
+    val hasAccess: Boolean
+)
 
 sealed interface BackupEvent {
     data class Exported(val summary: ExportSummary) : BackupEvent

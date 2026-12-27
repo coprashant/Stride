@@ -132,10 +132,16 @@ fun SettingsScreen(
         currentPage = SettingsDestination.OVERVIEW
     }
     // Active locale check including system default language
-    val isNepali = LocalConfiguration.current.locales[0].language == "ne"
+    val activeLanguage = LocalConfiguration.current.locales[0].language
+    val selectedLanguage = when (activeLanguage) {
+        "zh" -> "zh-CN"
+        "en", "ne", "hi", "es" -> activeLanguage
+        else -> "en"
+    }
     val dynamicSupported = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
 
     val backupBusy by viewModel.backupBusy.collectAsStateWithLifecycle()
+    val healthConnectState by viewModel.healthConnectState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -560,10 +566,14 @@ fun SettingsScreen(
                     ChoiceChips(
                         options = listOf(
                             ChoiceOption("en", stringResource(R.string.language_english)),
-                            ChoiceOption("ne", stringResource(R.string.language_nepali))
+                            ChoiceOption("ne", stringResource(R.string.language_nepali)),
+                            ChoiceOption("hi", stringResource(R.string.language_hindi)),
+                            ChoiceOption("es", stringResource(R.string.language_spanish)),
+                            ChoiceOption("zh-CN", stringResource(R.string.language_chinese))
                         ),
-                        selected = if (isNepali) "ne" else "en",
-                        onSelect = { tag -> AppLocale.apply(languageContext, tag) }
+                        selected = selectedLanguage,
+                        onSelect = { tag -> AppLocale.apply(languageContext, tag) },
+                        wrap = true
                     )
                 }
             }
@@ -605,6 +615,13 @@ fun SettingsScreen(
                         )
                     }
                 }
+                HealthConnectSection(
+                    state = healthConnectState,
+                    snackbar = snackbar,
+                    onPermissionsResult = viewModel::onHealthPermissionsResult,
+                    onDisable = viewModel::disableHealthConnect,
+                    onResume = viewModel::refreshHealthConnect
+                )
             }
 
             if (currentPage == SettingsDestination.ABOUT) {

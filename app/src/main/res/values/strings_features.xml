@@ -256,6 +256,8 @@
     <string name="legal_privacy_5_b">If you add a photo to a share card, it is read on your phone and used only to draw the card. A photo taken with the camera is saved as a temporary copy in the private storage of the app and is removed automatically within a day. The app never uploads photos.</string>
     <string name="legal_privacy_6_h">Sharing, export and backup</string>
     <string name="legal_privacy_6_b">Images, GPX files and backup files leave the app only when you choose to share or save them, and they go only where you send them. A backup file is not encrypted and contains your routes, so keep it somewhere safe. Android automatic cloud backup is turned off for this app.</string>
+    <string name="legal_privacy_hc_h">Health Connect</string>
+    <string name="legal_privacy_hc_b">If you turn it on in settings, Stride writes your daily step counts and the activities you record to Health Connect on your phone. This includes the time, type, distance, estimated calories and route of each activity. Stride never reads data from Health Connect and never sends it to us. Health Connect shares it with other apps only as you choose there. Data already written stays in Health Connect until you delete it in that app.</string>
     <string name="legal_privacy_7_h">Your control</string>
     <string name="legal_privacy_7_b">You can delete any activity inside the app. Removing the app or clearing its storage in Android settings erases everything it holds. You can turn permissions off at any time in Android settings, and the parts that need them will stop working.</string>
     <string name="legal_privacy_8_h">Children</string>

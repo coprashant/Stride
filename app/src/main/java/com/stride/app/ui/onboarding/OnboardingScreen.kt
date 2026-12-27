@@ -282,7 +282,12 @@ private fun AppIcon(size: Dp) {
 
 @Composable
 private fun WelcomeStep() {
-    val isNepali = LocalConfiguration.current.locales[0].language == "ne"
+    val activeLanguage = LocalConfiguration.current.locales[0].language
+    val selectedLanguage = when (activeLanguage) {
+        "zh" -> "zh-CN"
+        "en", "ne", "hi", "es" -> activeLanguage
+        else -> "en"
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -312,9 +317,12 @@ private fun WelcomeStep() {
         ChoiceChips(
             options = listOf(
                 ChoiceOption("en", stringResource(R.string.language_english)),
-                ChoiceOption("ne", stringResource(R.string.language_nepali))
+                ChoiceOption("ne", stringResource(R.string.language_nepali)),
+                ChoiceOption("hi", stringResource(R.string.language_hindi)),
+                ChoiceOption("es", stringResource(R.string.language_spanish)),
+                ChoiceOption("zh-CN", stringResource(R.string.language_chinese))
             ),
-            selected = if (isNepali) "ne" else "en",
+            selected = selectedLanguage,
             onSelect = { tag -> AppLocale.apply(languageContext, tag) }
         )
     }
